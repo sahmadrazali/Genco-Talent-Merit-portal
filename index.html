@@ -574,7 +574,202 @@
     .col-dept{ display:none; }
     .qa-grid{ grid-template-columns:minmax(0,1fr); }
   }
+
+  /* ============================================================
+     SETTINGS — per-device preferences (theme, accent, font, size…)
+  ============================================================ */
+  :root{ --seg-on:#ffffff; --switch-off:rgba(120,120,128,.22); --on-accent:#ffffff; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --seg-on:rgba(255,255,255,.2); --switch-off:rgba(120,120,128,.36); --on-accent:#08111f; } }
+  :root[data-theme="dark"]{ --seg-on:rgba(255,255,255,.2); --switch-off:rgba(120,120,128,.36); --on-accent:#08111f; }
+  /* dark-mode accents are light colours: use dark text on filled buttons so the label stays readable */
+  .btn-primary, .btn-primary:hover{ color:var(--on-accent); }
+
+  /* accent colours (light, then dark) */
+  :root[data-accent="indigo"]{ --accent:#5146d8; --accent-strong:#3a30b0; --accent-soft:rgba(81,70,216,.12); }
+  :root[data-accent="teal"]{ --accent:#0b7a8a; --accent-strong:#06606d; --accent-soft:rgba(11,122,138,.12); }
+  :root[data-accent="green"]{ --accent:#1a7d43; --accent-strong:#126133; --accent-soft:rgba(26,125,67,.12); }
+  :root[data-accent="orange"]{ --accent:#b85304; --accent-strong:#8f4003; --accent-soft:rgba(184,83,4,.12); }
+  :root[data-accent="pink"]{ --accent:#c0266a; --accent-strong:#981c53; --accent-soft:rgba(192,38,106,.12); }
+  @media (prefers-color-scheme: dark){
+    :root[data-accent="indigo"]:not([data-theme="light"]){ --accent:#9a94ff; --accent-strong:#d0cdff; --accent-soft:rgba(154,148,255,.2); }
+    :root[data-accent="teal"]:not([data-theme="light"]){ --accent:#3cc7d8; --accent-strong:#a6edf5; --accent-soft:rgba(60,199,216,.18); }
+    :root[data-accent="green"]:not([data-theme="light"]){ --accent:#3fcf7e; --accent-strong:#aaf0c6; --accent-soft:rgba(63,207,126,.18); }
+    :root[data-accent="orange"]:not([data-theme="light"]){ --accent:#ff9f43; --accent-strong:#ffd3a8; --accent-soft:rgba(255,159,67,.18); }
+    :root[data-accent="pink"]:not([data-theme="light"]){ --accent:#ff7ab0; --accent-strong:#ffc0da; --accent-soft:rgba(255,122,176,.18); }
+  }
+  :root[data-theme="dark"][data-accent="indigo"]{ --accent:#9a94ff; --accent-strong:#d0cdff; --accent-soft:rgba(154,148,255,.2); }
+  :root[data-theme="dark"][data-accent="teal"]{ --accent:#3cc7d8; --accent-strong:#a6edf5; --accent-soft:rgba(60,199,216,.18); }
+  :root[data-theme="dark"][data-accent="green"]{ --accent:#3fcf7e; --accent-strong:#aaf0c6; --accent-soft:rgba(63,207,126,.18); }
+  :root[data-theme="dark"][data-accent="orange"]{ --accent:#ff9f43; --accent-strong:#ffd3a8; --accent-soft:rgba(255,159,67,.18); }
+  :root[data-theme="dark"][data-accent="pink"]{ --accent:#ff7ab0; --accent-strong:#ffc0da; --accent-soft:rgba(255,122,176,.18); }
+
+  /* fonts */
+  :root[data-font="inter"]{ --font:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  :root[data-font="rounded"]{ --font:ui-rounded, 'SF Pro Rounded', 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  :root[data-font="serif"]{ --font:ui-serif, 'New York', Georgia, Cambria, 'Times New Roman', serif; }
+
+  /* text size: scales the whole interface, like iOS Dynamic Type */
+  :root[data-size="s"] body{ zoom:.92; }
+  :root[data-size="l"] body{ zoom:1.1; }
+  :root[data-size="xl"] body{ zoom:1.22; }
+
+  /* reduce transparency: solid surfaces instead of Liquid Glass */
+  :root[data-glass="off"]{ --glass:var(--surface); --glass-strong:var(--surface); --bar:var(--surface); --sheet:var(--surface); --group:var(--surface); }
+  :root[data-glass="off"] *, :root[data-glass="off"] *::before, :root[data-glass="off"] *::after{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  :root[data-glass="off"] .wallpaper{ opacity:.35; }
+
+  /* reduce motion */
+  :root[data-motion="reduce"]{ scroll-behavior:auto; }
+  :root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after{ transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+
+  /* header photo off */
+  :root[data-photo="off"] .masthead{ background-image:none !important; background-color:color-mix(in srgb, var(--accent) 16%, #eaf1fb); }
+  :root[data-photo="off"] .mh-quote{ color:#0b1f4d; text-shadow:none; }
+
+  /* ---- layout ---- */
+  .set-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 22px; align-items:start; }
+  @container ws (max-width: 820px){ .set-grid{ grid-template-columns:minmax(0,1fr); } }
+  .set-label{ margin:18px 14px 7px; font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+  .set-col > .set-label:first-child{ margin-top:4px; }
+  .set-foot{ margin:7px 14px 0; font-size:12px; color:var(--text-muted); line-height:1.45; }
+  .set-group{ background:var(--group); border:1px solid var(--glass-edge); border-radius:20px; overflow:hidden;
+    -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%); box-shadow:inset 0 1px 0 var(--glass-hi); }
+  .set-row{ position:relative; display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; column-gap:12px; row-gap:12px; padding:12px 16px; min-height:58px; }
+  .set-row + .set-row::before{ content:''; position:absolute; top:0; left:60px; right:0; height:1px; background:var(--glass-edge); }
+  .set-row.stack .set-ctl{ grid-column:2 / -1; }
+  .set-text{ min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .set-text strong{ font-size:14.5px; font-weight:600; color:var(--text); }
+  .set-text small{ font-size:12.5px; color:var(--text-muted); line-height:1.35; }
+  .set-val{ font-size:13.5px; color:var(--text-muted); text-align:right; display:inline-flex; align-items:center; gap:6px; }
+  button.set-row{ appearance:none; width:100%; border:0; background:transparent; text-align:left; font:inherit; color:inherit; cursor:pointer; }
+  button.set-row:hover{ background:var(--fill); }
+  button.set-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-3px; border-radius:20px; }
+  .set-row .nav-chev{ color:var(--text-faint); }
+  .set-select{ appearance:none; border:1px solid var(--glass-edge); background:var(--fill); color:var(--text); font:inherit; font-size:13.5px; font-weight:600; padding:7px 30px 7px 12px; border-radius:10px; cursor:pointer;
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size:5px 5px; background-repeat:no-repeat; }
+  .set-select:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* switch (iOS) */
+  .switch{ position:relative; width:51px; height:31px; flex:none; display:inline-block; }
+  .switch input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; z-index:1; }
+  .switch .knob{ position:absolute; inset:0; border-radius:100px; background:var(--switch-off); transition:background .2s; pointer-events:none; }
+  .switch .knob::after{ content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition:transform .22s cubic-bezier(.3,.7,.4,1); }
+  .switch input:checked + .knob{ background:#34c759; }
+  .switch input:checked + .knob::after{ transform:translateX(20px); }
+  .switch input:focus-visible + .knob{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* theme cards */
+  .theme-opts{ display:grid; grid-template-columns:repeat(3, minmax(0, 92px)); gap:14px; }
+  .opt-card{ appearance:none; border:0; background:none; padding:0; font:inherit; color:var(--text); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .opt-card:focus-visible{ outline:none; }
+  .opt-card:focus-visible .tp, .opt-card:focus-visible .fp{ outline:2px solid var(--accent); outline-offset:3px; }
+  .tp{ width:100%; aspect-ratio:4/3; border-radius:12px; border:1px solid var(--glass-edge); position:relative; overflow:hidden; box-shadow:0 2px 8px -4px rgba(0,0,0,.25); }
+  .tp i{ position:absolute; left:10%; right:10%; height:9%; border-radius:4px; }
+  .tp i:nth-child(1){ top:14%; right:40%; } .tp i:nth-child(2){ top:32%; } .tp i:nth-child(3){ top:50%; } .tp i:nth-child(4){ top:68%; right:30%; }
+  .tp.light{ background:#f2f4f9; } .tp.light i{ background:#ffffff; box-shadow:0 0 0 1px #e1e6ef; } .tp.light i:nth-child(1){ background:#0a66d6; box-shadow:none; }
+  .tp.dark{ background:#0b1222; } .tp.dark i{ background:#1f2a42; } .tp.dark i:nth-child(1){ background:#4aa3ff; }
+  .tp.auto{ background:linear-gradient(135deg, #f2f4f9 50%, #0b1222 50%); }
+  .tp.auto i{ background:linear-gradient(135deg, #ffffff 50%, #1f2a42 50%); } .tp.auto i:nth-child(1){ background:linear-gradient(135deg, #0a66d6 50%, #4aa3ff 50%); }
+  .opt-name{ font-size:12.5px; font-weight:600; }
+  .radio-dot{ width:20px; height:20px; border-radius:50%; border:1.5px solid var(--text-faint); display:grid; place-items:center; color:#fff; }
+  .opt-card[aria-checked="true"] .radio-dot{ background:var(--accent); border-color:var(--accent); }
+  .opt-card[aria-checked="true"] .tp, .opt-card[aria-checked="true"] .fp{ box-shadow:0 0 0 2.5px var(--accent); }
+  .radio-dot svg{ opacity:0; } .opt-card[aria-checked="true"] .radio-dot svg{ opacity:1; }
+
+  /* accent swatches */
+  .swatches{ display:flex; flex-wrap:wrap; gap:12px; }
+  .swatch{ appearance:none; width:30px; height:30px; border-radius:50%; border:0; padding:0; cursor:pointer; background:var(--sw); display:grid; place-items:center; color:#fff; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+  .swatch svg{ opacity:0; }
+  .swatch[aria-checked="true"]{ box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--sw); }
+  .swatch[aria-checked="true"] svg{ opacity:1; }
+  .swatch:focus-visible{ outline:2px solid var(--text); outline-offset:4px; }
+
+  /* font cards */
+  .font-opts{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; max-width:420px; }
+  .fp{ width:100%; height:56px; border-radius:12px; display:grid; place-items:center; font-size:24px; font-weight:600; background:var(--fill); border:1px solid var(--glass-edge); color:var(--text); }
+
+  /* text size slider */
+  .size-ctl{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; max-width:420px; }
+  .size-ctl .a-s{ font-size:13px; font-weight:600; color:var(--text-muted); }
+  .size-ctl .a-l{ font-size:22px; font-weight:600; color:var(--text-muted); }
+  .size-ctl input[type=range]{ width:100%; accent-color:var(--accent); height:28px; cursor:pointer; }
+  .size-preview{ grid-column:1 / -1; margin:0; font-size:13px; color:var(--text-muted); }
+  .size-preview strong{ color:var(--text); }
+
+  /* ---- segmented control (iOS) ---- */
+  .segmented{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); background:var(--fill); border-radius:11px; padding:2px; gap:2px; }
+  .segmented button{ appearance:none; border:0; background:transparent; font:inherit; font-size:13px; font-weight:600; color:var(--text); padding:7px 10px; border-radius:9px; cursor:pointer; min-height:34px; transition:background .15s, box-shadow .15s; }
+  .segmented button[aria-checked="true"]{ background:var(--seg-on); box-shadow:0 1px 4px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.05); }
+  .segmented button:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  /* ---- export sheet ---- */
+  .export-modal{ max-width:520px; max-height:min(92vh, 760px); display:flex; flex-direction:column; }
+  .export-modal .exp-body{ overflow:auto; min-height:0; margin:0 -6px; padding:0 6px; }
+  .export-modal .segmented{ margin:16px 0 14px; }
+  .exp-list{ max-height:236px; overflow:auto; border-radius:16px; background:var(--group); border:1px solid var(--glass-edge); margin-top:-4px; }
+  .exp-opt{ appearance:none; width:100%; border:0; background:transparent; font:inherit; color:var(--text); text-align:left; display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:10px; padding:9px 12px; cursor:pointer; position:relative; }
+  .exp-opt + .exp-opt::before{ content:''; position:absolute; top:0; left:52px; right:0; height:1px; background:var(--glass-edge); }
+  .exp-opt:hover{ background:var(--fill); }
+  .exp-opt[aria-selected="true"]{ background:var(--accent-soft); }
+  .exp-opt:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .exp-opt .nm{ font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+  .exp-opt .sb{ font-size:12px; color:var(--text-muted); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .exp-opt .pt{ font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--text-muted); }
+  .exp-empty{ padding:18px; text-align:center; color:var(--text-muted); font-size:13px; }
+  .exp-summary{ margin-top:14px; border-radius:16px; background:var(--accent-soft); padding:12px 14px; font-size:13px; color:var(--text); line-height:1.5; }
+  .exp-summary strong{ font-weight:700; }
+  .exp-sheets{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .exp-sheets span{ display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; background:var(--surface); border:1px solid var(--glass-edge); border-radius:100px; padding:3px 10px; }
+  .exp-sheets span::before{ content:''; width:7px; height:7px; border-radius:2px; background:#1d7044; }
+  .xl-btn svg{ display:block; }
+  .modal-actions .btn svg{ vertical-align:-3px; }
+  .mark-modal .modal-actions{ justify-content:space-between; }
+
+  /* contact column + Google sign-in */
+  .contact-line{ display:flex; flex-direction:column; gap:1px; margin-top:4px; }
+  .contact-line a{ display:inline-flex; align-items:center; gap:5px; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--accent); text-decoration:none; font-size:12px; font-weight:600; line-height:1.5; }
+  .contact-line a svg{ flex:none; }
+  .contact-line a:hover{ text-decoration:underline; }
+  .contact-line a:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+  #participantModalOverlay .modal, #userModalOverlay .modal{ max-height:92vh; overflow:auto; }
+  .login-or{ display:flex; align-items:center; gap:10px; margin:16px 0 12px; color:var(--text-faint); font-size:12px; font-weight:600; }
+  .login-or::before, .login-or::after{ content:''; flex:1; height:1px; background:var(--border); }
+  .google-btn{ width:100%; justify-content:center; height:44px; border-radius:12px; font-size:14px; gap:10px; }
+  .google-btn svg{ flex:none; }
+  .field-hint{ margin:-6px 0 12px; font-size:12px; color:var(--text-muted); line-height:1.45; }
+  .user-menu button.neutral{ color:var(--text); }
 </style>
+
+<script>
+  /* Apply saved per-device settings before anything paints (no flash of the wrong theme). */
+  window.SETTINGS_KEY = 'meritPortalSettings';
+  window.SETTING_DEFAULTS = { theme:'auto', accent:'blue', font:'system', textSize:'m', glassOff:false, headerPhoto:true, reduceMotion:false, menuOpen:true, defaultCycle:2026 };
+  window.applyAppSettings = function(s){
+    const r = document.documentElement;
+    const set = (k, v)=>{ if(v == null) r.removeAttribute(k); else r.setAttribute(k, v); };
+    set('data-theme', s.theme === 'light' || s.theme === 'dark' ? s.theme : null);
+    set('data-accent', s.accent && s.accent !== 'blue' ? s.accent : null);
+    set('data-font', s.font && s.font !== 'system' ? s.font : null);
+    set('data-size', s.textSize && s.textSize !== 'm' ? s.textSize : null);
+    set('data-glass', s.glassOff ? 'off' : null);
+    set('data-motion', s.reduceMotion ? 'reduce' : null);
+    set('data-photo', s.headerPhoto === false ? 'off' : null);
+    const fonts = { inter:'Inter:wght@400;500;600;700;800', rounded:'Nunito:wght@400;600;700;800' };
+    if(fonts[s.font] && !document.getElementById('gf-' + s.font)){
+      const l = document.createElement('link');
+      l.id = 'gf-' + s.font; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + fonts[s.font] + '&display=swap';
+      document.head.appendChild(l);
+    }
+  };
+  window.appSettings = (function(){
+    let saved = {};
+    try{ saved = JSON.parse(localStorage.getItem(window.SETTINGS_KEY) || '{}') || {}; }catch(e){ saved = {}; }
+    return Object.assign({}, window.SETTING_DEFAULTS, saved);
+  })();
+  window.applyAppSettings(window.appSettings);
+</script>
 
 <div class="wallpaper" id="wallpaper" aria-hidden="true"></div>
 
@@ -591,7 +786,7 @@
         <img data-logo alt="TNB Genco">
       </div>
       <h2>Sign in to the Merit Point System</h2>
-      <p class="login-sub">Enter the username and password Talent Management gave you.</p>
+      <p class="login-sub" id="loginSub">Enter the username and password Talent Management gave you.</p>
       <div class="login-error" id="loginError"></div>
       <form id="loginForm">
         <div class="field">
@@ -604,6 +799,10 @@
         </div>
         <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Log in</button>
       </form>
+      <div id="googleWrap" hidden>
+        <div class="login-or">or</div>
+        <button type="button" class="btn google-btn" id="googleSignInBtn"><span data-icon="user" data-size="18"></span>Sign in with Google</button>
+      </div>
       <p class="login-hint">Don't have an account? Ask a Talent Management admin to add you in the Users tab.</p>
     </div>
   </div>
@@ -631,6 +830,10 @@
       <p class="dr-label">Reference</p>
       <div class="dr-group">
         <button class="tab-btn nav-item" data-tab="guideline" type="button"><span class="ios-ic" style="--ic:#ff9500" data-icon="guide" data-size="18"></span><span class="nav-text"><span class="nav-label">Point Guideline</span><span class="nav-sub">Points per activity & the rules</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
+      </div>
+      <p class="dr-label">Preferences</p>
+      <div class="dr-group">
+        <button class="tab-btn nav-item" data-tab="settings" type="button"><span class="ios-ic" style="--ic:#8e8e93" data-icon="gear" data-size="18"></span><span class="nav-text"><span class="nav-label">Settings</span><span class="nav-sub">Theme, font, text size &amp; export</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
       </div>
       <p class="dr-label admin-only">Admin</p>
       <div class="dr-group admin-only">
@@ -665,6 +868,8 @@
             <span class="user-meta"><span class="user-name" id="userPillName"></span><br><span class="user-role" id="userPillRole"></span></span>
           </button>
           <div class="user-menu" id="userMenu" role="menu" hidden>
+            <button id="settingsMenuBtn" class="neutral" role="menuitem" type="button"><span data-icon="gear" data-size="16"></span>Settings</button>
+            <button id="pwMenuBtn" class="neutral" role="menuitem" type="button" hidden><span data-icon="shield" data-size="16"></span>Change password</button>
             <button id="logoutBtn" role="menuitem" type="button" hidden><span data-icon="logout" data-size="16"></span>Log out</button>
           </div>
         </div>
@@ -884,7 +1089,7 @@
     </div>
 
     <div class="toolbar">
-      <input type="search" id="searchInput" placeholder="Search by name, staff ID or department…" aria-label="Search talents">
+      <input type="search" id="searchInput" placeholder="Search by name, staff ID, department, phone or email…" aria-label="Search talents">
       <select id="groupFilter" aria-label="Filter by group"><option value="">All groups</option></select>
       <select id="deptFilter" aria-label="Filter by department"><option value="">All departments</option></select>
       <select id="gradeFilter" aria-label="Filter by grade"><option value="">All grades</option></select>
@@ -937,6 +1142,133 @@
     </div>
     <p class="result-count" id="usersCount"></p>
   </section>
+  <!-- ===================== SETTINGS ===================== -->
+  <section class="panel" id="panel-settings">
+    <div class="section-head">
+      <div>
+        <h2>Settings</h2>
+        <p>Personalise how the portal looks on this device. Settings are saved in this browser only, so each person keeps their own.</p>
+      </div>
+      <button class="btn" id="setResetBtn" type="button">Reset to default</button>
+    </div>
+
+    <div class="set-grid">
+      <div class="set-col">
+        <p class="set-label">Appearance</p>
+        <div class="set-group">
+          <div class="set-row stack">
+            <span class="ios-ic" style="--ic:#1c1c1e" data-icon="moon" data-size="18"></span>
+            <div class="set-text"><strong id="themeLbl">Theme</strong><small>Auto follows your phone or computer setting.</small></div>
+            <div class="set-ctl theme-opts" role="radiogroup" aria-labelledby="themeLbl" data-setting="theme">
+              <button class="opt-card" type="button" role="radio" data-value="light"><span class="tp light"><i></i><i></i><i></i><i></i></span><span class="opt-name">Light</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+              <button class="opt-card" type="button" role="radio" data-value="dark"><span class="tp dark"><i></i><i></i><i></i><i></i></span><span class="opt-name">Dark</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+              <button class="opt-card" type="button" role="radio" data-value="auto"><span class="tp auto"><i></i><i></i><i></i><i></i></span><span class="opt-name">Auto</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+            </div>
+          </div>
+          <div class="set-row stack">
+            <span class="ios-ic" style="--ic:#ff2d55" data-icon="palette" data-size="18"></span>
+            <div class="set-text"><strong id="accentLbl">Accent colour</strong><small>Buttons, links and highlights <span id="accentName">· Blue</span></small></div>
+            <div class="set-ctl swatches" role="radiogroup" aria-labelledby="accentLbl" data-setting="accent">
+              <button class="swatch" type="button" role="radio" data-value="blue" style="--sw:#0a66d6" aria-label="Blue"><span data-icon="check" data-size="14"></span></button>
+              <button class="swatch" type="button" role="radio" data-value="indigo" style="--sw:#5146d8" aria-label="Indigo"><span data-icon="check" data-size="14"></span></button>
+              <button class="swatch" type="button" role="radio" data-value="teal" style="--sw:#0b7a8a" aria-label="Teal"><span data-icon="check" data-size="14"></span></button>
+              <button class="swatch" type="button" role="radio" data-value="green" style="--sw:#1a7d43" aria-label="Green"><span data-icon="check" data-size="14"></span></button>
+              <button class="swatch" type="button" role="radio" data-value="orange" style="--sw:#b85304" aria-label="Orange"><span data-icon="check" data-size="14"></span></button>
+              <button class="swatch" type="button" role="radio" data-value="pink" style="--sw:#c0266a" aria-label="Pink"><span data-icon="check" data-size="14"></span></button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#5ac8fa" data-icon="layers" data-size="18"></span>
+            <div class="set-text"><strong id="glassLbl">Reduce transparency</strong><small>Solid cards instead of the frosted-glass look.</small></div>
+            <label class="switch"><input type="checkbox" role="switch" data-setting="glassOff" aria-labelledby="glassLbl"><span class="knob"></span></label>
+          </div>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#34c759" data-icon="photo" data-size="18"></span>
+            <div class="set-text"><strong id="photoLbl">Header photo</strong><small>Power plant photo behind the page header.</small></div>
+            <label class="switch"><input type="checkbox" role="switch" data-setting="headerPhoto" aria-labelledby="photoLbl"><span class="knob"></span></label>
+          </div>
+        </div>
+
+        <p class="set-label">Text</p>
+        <div class="set-group">
+          <div class="set-row stack">
+            <span class="ios-ic" style="--ic:#0a84ff" data-icon="fontA" data-size="18"></span>
+            <div class="set-text"><strong id="fontLbl">Font</strong><small>Typeface used across the portal.</small></div>
+            <div class="set-ctl font-opts" role="radiogroup" aria-labelledby="fontLbl" data-setting="font">
+              <button class="opt-card" type="button" role="radio" data-value="system"><span class="fp" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">Aa</span><span class="opt-name">System</span></button>
+              <button class="opt-card" type="button" role="radio" data-value="inter"><span class="fp" style="font-family:'Inter',sans-serif">Aa</span><span class="opt-name">Inter</span></button>
+              <button class="opt-card" type="button" role="radio" data-value="rounded"><span class="fp" style="font-family:ui-rounded,'SF Pro Rounded','Nunito',sans-serif">Aa</span><span class="opt-name">Rounded</span></button>
+              <button class="opt-card" type="button" role="radio" data-value="serif"><span class="fp" style="font-family:ui-serif,'New York',Georgia,serif">Aa</span><span class="opt-name">Serif</span></button>
+            </div>
+          </div>
+          <div class="set-row stack">
+            <span class="ios-ic" style="--ic:#5856d6" data-icon="textformat" data-size="18"></span>
+            <div class="set-text"><strong id="sizeLbl">Text size</strong><small>Makes everything bigger or smaller, like zooming in.</small></div>
+            <div class="set-ctl size-ctl">
+              <span class="a-s" aria-hidden="true">A</span>
+              <input type="range" id="sizeRange" min="0" max="3" step="1" value="1" aria-labelledby="sizeLbl">
+              <span class="a-l" aria-hidden="true">A</span>
+              <p class="size-preview" id="sizePreview"><strong>Default</strong> · 100%</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-col">
+        <p class="set-label">Behaviour</p>
+        <div class="set-group">
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#ff9500" data-icon="sidebar" data-size="18"></span>
+            <div class="set-text"><strong id="menuLbl">Open menu at start</strong><small>Show the side menu when the portal opens.</small></div>
+            <label class="switch"><input type="checkbox" role="switch" data-setting="menuOpen" aria-labelledby="menuLbl"><span class="knob"></span></label>
+          </div>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#af52de" data-icon="motion" data-size="18"></span>
+            <div class="set-text"><strong id="motionLbl">Reduce motion</strong><small>Turn off sliding and fading animations.</small></div>
+            <label class="switch"><input type="checkbox" role="switch" data-setting="reduceMotion" aria-labelledby="motionLbl"><span class="knob"></span></label>
+          </div>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#ff3b30" data-icon="calendar" data-size="18"></span>
+            <div class="set-text"><strong>Default cycle</strong><small>Cycle shown when the portal opens.</small></div>
+            <select class="set-select" id="defaultCycleSelect" aria-label="Default cycle"></select>
+          </div>
+        </div>
+
+        <p class="set-label">Data &amp; export</p>
+        <div class="set-group">
+          <button class="set-row" type="button" id="setExportBtn">
+            <span class="ios-ic" style="--ic:#1d7044" data-icon="sheet" data-size="18"></span>
+            <span class="set-text"><strong>Export to Excel</strong><small>All talents, one group or one person, with a full merit point breakdown.</small></span>
+            <span class="nav-chev" data-icon="chevronRight" data-size="14"></span>
+          </button>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#30b0c7" data-icon="sync" data-size="18"></span>
+            <div class="set-text"><strong>Sync</strong><small id="setSyncNote">Where marks are saved.</small></div>
+            <span class="set-val" id="setSyncVal">—</span>
+          </div>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#8e8e93" data-icon="chart" data-size="18"></span>
+            <div class="set-text"><strong>This cycle</strong><small id="setCycleNote">Talents and programs on file.</small></div>
+            <span class="set-val" id="setCycleVal">—</span>
+          </div>
+        </div>
+
+        <p class="set-label">About</p>
+        <div class="set-group">
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#0a84ff" data-icon="user" data-size="18"></span>
+            <div class="set-text"><strong>Signed in as</strong><small id="setUserRole">—</small></div>
+            <span class="set-val" id="setUserName">—</span>
+          </div>
+          <div class="set-row">
+            <span class="ios-ic" style="--ic:#636366" data-icon="device" data-size="18"></span>
+            <div class="set-text"><strong>Saved on this device</strong><small>Clearing your browser data resets these settings. Your marks are not affected.</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
     <footer class="foot">
@@ -983,6 +1315,7 @@
     <div class="mark-modal-total" id="markModalTotal"></div>
     <div class="mark-modal-list" id="markModalList"></div>
     <div class="modal-actions">
+      <button class="btn" id="markModalXlBtn" type="button"><span data-icon="download" data-size="16"></span> Download scorecard</button>
       <button class="btn btn-primary" id="markModalDoneBtn">Done</button>
     </div>
   </div>
@@ -1021,6 +1354,14 @@
       <input type="text" id="participantDeptInput" list="deptOptions" placeholder="e.g. Technology & Engineering">
       <datalist id="deptOptions"></datalist>
     </div>
+    <div class="field">
+      <label for="participantPhoneInput">Phone number</label>
+      <input type="tel" id="participantPhoneInput" inputmode="tel" autocomplete="off" placeholder="e.g. 012-345 6789">
+    </div>
+    <div class="field">
+      <label for="participantEmailInput">Email</label>
+      <input type="email" id="participantEmailInput" autocomplete="off" placeholder="e.g. name@tnb.com.my">
+    </div>
     <div class="modal-actions">
       <button class="btn" id="participantCancelBtn">Cancel</button>
       <button class="btn btn-primary" id="participantSaveBtn">Save participant</button>
@@ -1038,10 +1379,11 @@
       <input type="text" id="userDisplayNameInput" placeholder="e.g. Nurul Ain">
     </div>
     <div class="field">
-      <label for="userUsernameInput">Username</label>
+      <label for="userUsernameInput" id="userUsernameLabel">Username</label>
       <input type="text" id="userUsernameInput" autocomplete="off" placeholder="e.g. nurul.ain">
     </div>
-    <div class="field">
+    <p class="field-hint" id="userKindHint" hidden></p>
+    <div class="field" id="userPasswordField">
       <label for="userPasswordInput" id="userPasswordLabel">Password</label>
       <input type="password" id="userPasswordInput" autocomplete="new-password" placeholder="Choose a password">
     </div>
@@ -1072,6 +1414,66 @@
 </div>
 
 <div class="toast-stack" id="toastStack"></div>
+<!-- Export to Excel sheet -->
+<div class="modal-overlay" id="exportModalOverlay" hidden>
+  <div class="modal export-modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="mark-modal-head">
+      <div>
+        <h3 id="exportTitle">Export to Excel</h3>
+        <p class="modal-sub" id="exportSub" style="margin:0;">Detailed merit point breakdown</p>
+      </div>
+      <button class="modal-close" id="exportCloseX" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="exp-body">
+      <div class="segmented" role="radiogroup" aria-label="What to export" id="exportScope">
+        <button type="button" role="radio" data-value="all">All talents</button>
+        <button type="button" role="radio" data-value="group">By group</button>
+        <button type="button" role="radio" data-value="individual">Individual</button>
+      </div>
+      <div class="field" id="exportGroupField" hidden>
+        <label for="exportGroup">Group</label>
+        <select id="exportGroup"></select>
+      </div>
+      <div id="exportIndField" hidden>
+        <div class="field">
+          <label for="exportTalentSearch">Talent</label>
+          <input type="search" id="exportTalentSearch" placeholder="Type a name, staff ID or department…" autocomplete="off">
+        </div>
+        <div class="exp-list" id="exportTalentList" role="listbox" aria-label="Talents"></div>
+      </div>
+      <div class="exp-summary" id="exportSummary" aria-live="polite"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="exportCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="exportGoBtn" type="button"><span data-icon="download" data-size="16"></span> Download .xlsx</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change my password (username logins, GitHub Pages) -->
+<div class="modal-overlay" id="pwModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pwModalTitle">
+    <h3 id="pwModalTitle">Change password</h3>
+    <p class="modal-sub">Use at least 6 characters. You stay signed in on this device.</p>
+    <div class="field">
+      <label for="pwCurrent">Current password</label>
+      <input type="password" id="pwCurrent" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="pwNew">New password</label>
+      <input type="password" id="pwNew" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label for="pwConfirm">Confirm new password</label>
+      <input type="password" id="pwConfirm" autocomplete="new-password">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="pwCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="pwSaveBtn" type="button">Change password</button>
+    </div>
+  </div>
+</div>
+
 
 <script>
   // Promise resolved (or rejected) by the Firebase module script below once
@@ -1088,9 +1490,14 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
   import {
-    getFirestore, collection, doc, setDoc, updateDoc, deleteDoc,
-    onSnapshot, query, orderBy, getDocs, writeBatch, limit
+    getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc,
+    onSnapshot, query, orderBy, limit
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+  import {
+    getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
+    EmailAuthProvider, reauthenticateWithCredential, updatePassword
+  } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDyTELpuKrSRM8CMfTlNm8w4cVg5si5fs4",
@@ -1101,86 +1508,47 @@
     appId: "1:72618153927:web:1b7c4d5d5053cb52e7abe2",
     measurementId: "G-W99CK2N8NH"
   };
+  // Username logins become Firebase accounts on this private domain (no real mailbox).
+  const USER_DOMAIN = 'genco-merit.local';
+  const toEmail = (u)=>{ u = String(u || '').trim().toLowerCase(); return u.includes('@') ? u : u + '@' + USER_DOMAIN; };
 
-  // Converts a nested update payload into Firestore dot-notation so that
-  // updateDoc() merges only the given leaf fields (matching the deep-merge
-  // behaviour the app relies on when writing a single mark, e.g.
-  // { marks: { p3: 5 } } -> { 'marks.p3': 5 } leaves every other mark intact).
+  // { marks: { p3: 5 } } -> { 'marks.p3': 5 } so a single mark update leaves the others intact.
   function flattenForUpdate(obj, prefix, out){
     out = out || {};
     for(const k in obj){
       if(!Object.prototype.hasOwnProperty.call(obj, k)) continue;
       const val = obj[k];
       const path = prefix ? prefix + '.' + k : k;
-      if(val && typeof val === 'object' && !Array.isArray(val)){
-        flattenForUpdate(val, path, out);
-      } else {
-        out[path] = val === undefined ? null : val;
-      }
+      if(val && typeof val === 'object' && !Array.isArray(val)) flattenForUpdate(val, path, out);
+      else out[path] = val === undefined ? null : val;
     }
     return out;
-  }
-
-  // One-time bootstrap: the very first browser to connect to a brand-new,
-  // empty Firestore database seeds it with the portal's current programs,
-  // talents and login accounts (mirroring the live Claude version), so the
-  // GitHub Pages copy starts in sync instead of empty. Runs at most once —
-  // every collection is checked and only seeded if it is still empty.
-  const FIREBASE_SEED = {"programs":[{"id":"p1","custom":false,"label":"Observer GLG (2 marks)","order":0,"points":2},{"id":"p10","custom":false,"label":"Inspiring Conversation – Session 6 (3 marks)","order":9,"points":3},{"id":"p11","custom":false,"label":"KEx 1 (1 mark)","order":10,"points":1},{"id":"p12","custom":false,"label":"KEx 2 (1 mark)","order":11,"points":1},{"id":"p13","custom":false,"label":"KEx 3 (1 mark)","order":12,"points":1},{"id":"p14","custom":false,"label":"KEx 4 (1 mark)","order":13,"points":1},{"id":"p15","custom":false,"label":"KEx 5 (1 mark)","order":14,"points":1},{"id":"p16","custom":false,"label":"KEx 6 (1 mark)","order":15,"points":1},{"id":"p17","custom":false,"label":"KEx 7 (1 mark)","order":16,"points":1},{"id":"p18","custom":false,"label":"KEx 8 (1 mark)","order":17,"points":1},{"id":"p19","custom":false,"label":"Module 1 – Session 1 (2 marks)","order":18,"points":2},{"id":"p2","custom":false,"label":"Presenter GExComm/GLG/GerComm/GPC (3 marks)","order":1,"points":3},{"id":"p20","custom":false,"label":"Module 1 – Session 2 (2 marks)","order":19,"points":2},{"id":"p21","custom":false,"label":"Module 1 – Session 3 (2 marks)","order":20,"points":2},{"id":"p22","custom":false,"label":"Module 1 – Session 4 (2 marks)","order":21,"points":2},{"id":"p23","custom":false,"label":"Module 2 – Session 1 (2 marks)","order":22,"points":2},{"id":"p24","custom":false,"label":"Module 2 – Session 2 (2 marks)","order":23,"points":2},{"id":"p25","custom":false,"label":"Module 2 – Session 3 (2 marks)","order":24,"points":2},{"id":"p26","custom":false,"label":"High Impact 17/6/25 (2 marks)","order":25,"points":2},{"id":"p27","custom":false,"label":"High Impact 18/6/25 (3 marks)","order":26,"points":3},{"id":"p28","custom":false,"label":"High Impact 19/6/25 (2 marks)","order":27,"points":2},{"id":"p29","custom":false,"label":"High Impact 8/9/25 (2 marks)","order":28,"points":2},{"id":"p3","custom":false,"label":"Moderator IC or Speaker Webex (5 marks)","order":2,"points":5},{"id":"p30","custom":false,"label":"High Impact 9/9/25 (3 marks)","order":29,"points":3},{"id":"p31","custom":false,"label":"High Impact 10/9/25 (2 marks)","order":30,"points":2},{"id":"p32","custom":false,"label":"Site Visit","order":31,"points":null},{"id":"p33","custom":false,"label":"Trainer SME (5 marks)","order":32,"points":5},{"id":"p34","custom":false,"label":"Trainer NeoGen (5 marks)","order":33,"points":5},{"id":"p35","custom":false,"label":"SME Trainer NextGen 1/2 (5 marks)","order":34,"points":5},{"id":"p36","custom":false,"label":"Others","order":35,"points":null},{"id":"p37","custom":false,"label":"Group Leader (5 marks)","order":36,"points":5},{"id":"p4","custom":false,"label":"Moderator GBC/KEx (3 marks)","order":3,"points":3},{"id":"p5","custom":false,"label":"Inspiring Conversation – Session 1 (3 marks)","order":4,"points":3},{"id":"p6","custom":false,"label":"Inspiring Conversation – Session 2 (3 marks)","order":5,"points":3},{"id":"p7","custom":false,"label":"Inspiring Conversation – Session 3 (3 marks)","order":6,"points":3},{"id":"p8","custom":false,"label":"Inspiring Conversation – Session 4 (3 marks)","order":7,"points":3},{"id":"p9","custom":false,"label":"Inspiring Conversation – Session 5 (3 marks)","order":8,"points":3}],"talents":[{"id":"10027278","dept":"Asset Operation & Management","grade":"E17","group":2,"marks":{},"name":"Mohd Nazim Bin Abdul Razak","no":36,"staffId":10027278},{"id":"10027346","dept":"Business Development & Execution","grade":"E17","group":4,"marks":{},"name":"Adam Craig Jayaprakasam","no":72,"staffId":10027346},{"id":"10027583","dept":"Technology & Engineering","grade":"E17","group":2,"marks":{},"name":"Ahmad Nazmi Bin Hj.Yusoff","no":26,"staffId":10027583},{"id":"10027932","dept":"Technology & Engineering","grade":"E17","group":4,"marks":{},"name":"Roshidi Bin Khamis","no":94,"staffId":10027932},{"id":"10027992","dept":"Business Development & Execution","grade":"E17","group":4,"marks":{},"name":"Amri Bin Mohd Bakri","no":74,"staffId":10027992},{"id":"10028261","dept":"Technology & Engineering","grade":"E17","group":3,"marks":{},"name":"Khusza'Eran Bin Mohamed","no":57,"staffId":10028261},{"id":"10028279","dept":"Stesen Janakuasa Connaught Bridge","grade":"E17","group":2,"marks":{},"name":"Muhammad Hafiizh Bin Draman","no":42,"staffId":10028279},{"id":"10028363","dept":"Stesen Janakuasa Sultan Azlan Shah","grade":"E17","group":2,"marks":{},"name":"Chin Sun Sek","no":29,"staffId":10028363},{"id":"10028462","dept":"Technology & Engineering","grade":"E15","group":3,"marks":{},"name":"Amirul Hakimi Bin Husain","no":53,"staffId":10028462},{"id":"10028565","dept":"People Experience - GenCo & NED","grade":"E17","group":4,"marks":{},"name":"Azmi Bin Awi","no":75,"staffId":10028565},{"id":"10028595","dept":"TNB Power Generation Sdn. Bhd.","grade":"E17","group":1,"marks":{},"name":"Norleen Bt Muhammat","no":21,"staffId":10028595},{"id":"10028714","dept":"Business Development & Execution","grade":"E17","group":1,"marks":{},"name":"Chan Kim Foon","no":7,"staffId":10028714},{"id":"10028758","dept":"Asset Operation & Management","grade":"E17","group":1,"marks":{},"name":"Anas bin Ahmad Kamal","no":4,"staffId":10028758},{"id":"10071864","dept":"Business Development & Execution","grade":"E17","group":1,"marks":{},"name":"Abdul Rahman Bin Samin","no":1,"staffId":10071864},{"id":"10081204","dept":"Business Development & Execution","grade":"E16","group":2,"marks":{},"name":"Khairuz Ezlan bin Kamarudin","no":31,"staffId":10081204},{"id":"10081210","dept":"Technology & Engineering","grade":"E16","group":4,"marks":{},"name":"Mohd Azrul bin Aziz","no":81,"staffId":10081210},{"id":"10081213","dept":"Business Development & Execution","grade":"E16","group":4,"marks":{},"name":"Muhammad Shaiful bin Abu Bakar","no":90,"staffId":10081213},{"id":"10081218","dept":"Technology & Engineering","grade":"E17","group":2,"marks":{},"name":"Noryusuhasriq bin Mohd Yusof","no":45,"staffId":10081218},{"id":"10082023","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E17","group":1,"marks":{},"name":"Hariharan a/l R. Balan","no":8,"staffId":10082023},{"id":"10082048","dept":"Stesen-Stesen Janakuasa Sungai Perak","grade":"E16","group":3,"marks":{},"name":"Mohd Nazim bin Mohd Sabri","no":61,"staffId":10082048},{"id":"10082054","dept":"Stesen Janakuasa Sultan Azlan Shah","grade":"E16","group":2,"marks":{},"name":"Muhammad Azfar bin Aziz","no":41,"staffId":10082054},{"id":"10082348","dept":"Legal Services","grade":"E17","group":4,"marks":{},"name":"Ahmad Mahathir bin Kamaruddin","no":73,"staffId":10082348},{"id":"10082357","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":4,"marks":{},"name":"Haniff bin Bahaman","no":77,"staffId":10082357},{"id":"10082376","dept":"Stesen Janakuasa Tuanku Muhriz","grade":"E16","group":2,"marks":{},"name":"Moshair bin Mohd","no":40,"staffId":10082376},{"id":"10082378","dept":"Transformation,Strategy & Sustainability","grade":"E17","group":3,"marks":{},"name":"Muhamad Jazmi bin Yacob","no":68,"staffId":10082378},{"id":"10082382","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":3,"marks":{},"name":"Muhammad Azham bin Ab. Hamid","no":64,"staffId":10082382},{"id":"10082963","dept":"Stesen Janakuasa Tuanku Jaafar","grade":"E16","group":2,"marks":{},"name":"Mohd Hisyam bin Mohd Ramli","no":35,"staffId":10082963},{"id":"10082968","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":2,"marks":{},"name":"Mohd Tamrin bin Tajudin","no":39,"staffId":10082968},{"id":"10083116","dept":"Technology & Engineering","grade":"E17","group":2,"marks":{},"name":"Mohd Faizal bin Abu Hanifah","no":34,"staffId":10083116},{"id":"10084254","dept":"Business Development & Execution","grade":"E16","group":1,"marks":{},"name":"Ahmad Najib bin Mohamad Yusof","no":3,"staffId":10084254},{"id":"10084257","dept":"Transformation,Strategy & Sustainability","grade":"E17","group":1,"marks":{},"name":"Azmil Khalili bin Md Khazali","no":5,"staffId":10084257},{"id":"10084283","dept":"REMACO/Balloki","grade":"E17","group":3,"marks":{},"name":"Mohd Hafiz bin Isahak","no":82,"staffId":10084283},{"id":"10084307","dept":"Technology & Engineering","grade":"E16","group":3,"marks":{},"name":"Muhaz Rizal bin Muhamad","no":69,"staffId":10084307},{"id":"10084322","dept":"Finance","grade":"E15","group":1,"marks":{},"name":"Syahira binti Zakariah","no":23,"staffId":10084322},{"id":"10084716","dept":"Business Development & Execution","grade":"E17","group":1,"marks":{},"name":"Low Chau Ming","no":9,"staffId":10084716},{"id":"10084722","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":1,"marks":{},"name":"Mohammad Al Ashraf bin Ibaharin","no":10,"staffId":10084722},{"id":"10084801","dept":"Finance","grade":"E16","group":2,"marks":{},"name":"Shamini Mary a/p Xavier","no":47,"staffId":10084801},{"id":"10084874","dept":"Transformation,Strategy & Sustainability","grade":"E16","group":2,"marks":{},"name":"Amiruddin bin Rahmat","no":27,"staffId":10084874},{"id":"10084877","dept":"Green Asset Management","grade":"E17","group":4,"marks":{},"name":"Balbir Shah @ Mohd Faddullah","no":76,"staffId":10084877},{"id":"10084889","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":4,"marks":{},"name":"Khairil bin Ahmad Muhajir","no":78,"staffId":10084889},{"id":"10084908","dept":"Technology & Engineering","grade":"E16","group":1,"marks":{},"name":"Mohd. Hafiz Shazni bin Harron","no":15,"staffId":10084908},{"id":"10084914","dept":"Business Development & Execution","grade":"E16","group":2,"marks":{},"name":"Mohd Rashid bin Mohd Radzi","no":37,"staffId":10084914},{"id":"10084915","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E15","group":1,"marks":{},"name":"Mohd Saifuddin bin Mohd Ali","no":14,"staffId":10084915},{"id":"10084970","dept":"Asset Operation & Management","grade":"E15","group":2,"marks":{},"name":"Muhammad Syafeerul Reeza bin Sobri","no":43,"staffId":10084970},{"id":"10085577","dept":"Southern Power Generation Sdn. Bhd.","grade":"E16","group":1,"marks":{},"name":"Muhamad Syazwan bin Mohd Salleh","no":16,"staffId":10085577},{"id":"10085592","dept":"Technology & Engineering","grade":"E15","group":2,"marks":{},"name":"Noor Hidayah binti Ismail","no":44,"staffId":10085592},{"id":"10085602","dept":"Technology & Engineering","grade":"E15","group":4,"marks":{},"name":"Suhendden a/l Manohara","no":95,"staffId":10085602},{"id":"10085611","dept":"Business Development & Execution","grade":"E16","group":3,"marks":{},"name":"Mohamad Riduan bin Marsidi","no":58,"staffId":10085611},{"id":"10085618","dept":"Asset Operation & Management","grade":"E16","group":4,"marks":{},"name":"Mohd Shamsul bin Ismail","no":86,"staffId":10085618},{"id":"10085650","dept":"Asset Operation & Management","grade":"E16","group":3,"marks":{},"name":"Mohd Zaki bin Abdul Manaf","no":63,"staffId":10085650},{"id":"10085654","dept":"Asset Operation & Management","grade":"E16","group":3,"marks":{},"name":"Abuzar bin Narin","no":50,"staffId":10085654},{"id":"10085664","dept":"Stesen-Stesen J.kuasa Cameron Highlands","grade":"E15","group":3,"marks":{},"name":"Muhammad Hisham bin Sulaiman","no":65,"staffId":10085664},{"id":"10085666","dept":"Finance","grade":"E15","group":1,"marks":{},"name":"Agnes Ang Ooi Foong","no":2,"staffId":10085666},{"id":"10085675","dept":"Business Development & Execution","grade":"E15","group":4,"marks":{},"name":"Murni binti Zamri","no":91,"staffId":10085675},{"id":"10085690","dept":"Technology & Engineering","grade":"E15","group":2,"marks":{},"name":"Masyitah binti Abu Samah","no":32,"staffId":10085690},{"id":"10085704","dept":"Stesen-Stesen J.kuasa Cameron Highlands","grade":"E16","group":2,"marks":{},"name":"Mohd Saifuddin bin Zakaria","no":38,"staffId":10085704},{"id":"10085706","dept":"Asset Operation & Management","grade":"E16","group":4,"marks":{},"name":"Muhammad Azlan bin Md Jais","no":89,"staffId":10085706},{"id":"10085710","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":2,"marks":{},"name":"Ahmad Faizul bin Ismail","no":25,"staffId":10085710},{"id":"10085718","dept":"Stesen Janakuasa Sultan Ibrahim","grade":"E15","group":4,"marks":{},"name":"Mohd Idzrul Hisyam bin Ibrahim","no":83,"staffId":10085718},{"id":"10085720","dept":"Business Development & Execution","grade":"E16","group":2,"marks":{},"name":"Mohd Akram bin Abdullah","no":33,"staffId":10085720},{"id":"10085793","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":2,"marks":{},"name":"Toh Chih Kang","no":48,"staffId":10085793},{"id":"10085794","dept":"Technology & Engineering","grade":"E16","group":1,"marks":{},"name":"Zulkifli bin Mohd Ali","no":24,"staffId":10085794},{"id":"10085799","dept":"Business Development & Execution","grade":"E16","group":1,"marks":{},"name":"Muhammad b Abdullah @ Abdullah Sani","no":17,"staffId":10085799},{"id":"10085807","dept":"Business Development & Execution","grade":"E16","group":4,"marks":{},"name":"Norhidayah binti Ramli","no":92,"staffId":10085807},{"id":"10085973","dept":"Business Development & Execution","grade":"E15","group":3,"marks":{},"name":"Ariff bin Adam","no":54,"staffId":10085973},{"id":"10086177","dept":"Transformation,Strategy & Sustainability","grade":"E16","group":1,"marks":{},"name":"Azren Izliani binti Mohd Razali","no":6,"staffId":10086177},{"id":"10086192","dept":"People Experience - GenCo & NED","grade":"E15","group":4,"marks":{},"name":"Mohd Ridzuan bin A Bakar","no":85,"staffId":10086192},{"id":"10086204","dept":"Business Development & Execution","grade":"E15","group":1,"marks":{},"name":"Mohd Nadzri bin Yahaya","no":12,"staffId":10086204},{"id":"10086220","dept":"Business Development & Execution","grade":"E16","group":2,"marks":{},"name":"Rahimy bin Yaakub","no":46,"staffId":10086220},{"id":"10086729","dept":"Asset Operation & Management","grade":"E15","group":4,"marks":{},"name":"Khairul Azmir bin Abdullah","no":80,"staffId":10086729},{"id":"10087077","dept":"Business Development & Execution","grade":"E16","group":4,"marks":{},"name":"Zaharati Akmal binti Abdul Rasid","no":96,"staffId":10087077},{"id":"10087090","dept":"Business Development & Execution","grade":"E16","group":3,"marks":{},"name":"Rizwan Bin Kamarudin","no":70,"staffId":10087090},{"id":"10087095","dept":"Transformation,Strategy & Sustainability","grade":"E16","group":4,"marks":{},"name":"Mohd Nur Haniff bin Latif","no":84,"staffId":10087095},{"id":"10087105","dept":"Asset Operation & Management","grade":"E15","group":3,"marks":{},"name":"Akasya bin Asha'ari","no":52,"staffId":10087105},{"id":"10087117","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E15","group":3,"marks":{},"name":"Mohd Riduan bin Mat Noor","no":67,"staffId":10087117},{"id":"10087224","dept":"Business Development & Execution","grade":"E16","group":4,"marks":{},"name":"Lee Wei Chen","no":79,"staffId":10087224},{"id":"10087263","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E16","group":1,"marks":{},"name":"Mohd Fahmi bin Mohd Yusoff","no":11,"staffId":10087263},{"id":"10087939","dept":"Finance","grade":"E15","group":2,"marks":{},"name":"Angeline Rebekah a/p Joseph","no":28,"staffId":10087939},{"id":"10087948","dept":"Stesen-Stesen J.kuasa Cameron Highlands","grade":"E16","group":3,"marks":{},"name":"Mohd Sallehuddin bin Abd Rahman","no":62,"staffId":10087948},{"id":"10088170","dept":"Transformation,Strategy & Sustainability","grade":"E16","group":1,"marks":{},"name":"Mohd Rafie bin Samsudin","no":13,"staffId":10088170},{"id":"10089017","dept":"Technology & Engineering","grade":"E16","group":3,"marks":{},"name":"Nur Azlan bin Abdul Malek","no":66,"staffId":10089017},{"id":"10089129","dept":"Finance","grade":"E15","group":4,"marks":{},"name":"Nurul Farhana binti Ahmad","no":93,"staffId":10089129},{"id":"10090234","dept":"Stesen-Stesen J.kuasa Cameron Highlands","grade":"E15","group":3,"marks":{},"name":"Mohd Farid bin Mohd Marzuki","no":60,"staffId":10090234},{"id":"10090380","dept":"Asset Operation & Management","grade":"E16","group":3,"marks":{},"name":"Wan Mohd Rafiq bin Wan Mohd Raimi","no":71,"staffId":10090380},{"id":"10090391","dept":"Asset Operation & Management","grade":"E15","group":1,"marks":{},"name":"Nor Hazwani Binti Musiran","no":20,"staffId":10090391},{"id":"10090397","dept":"Technology & Engineering","grade":"E15","group":1,"marks":{},"name":"Muhammad Sufi bin Ahmad Nasir","no":18,"staffId":10090397},{"id":"10091016","dept":"TNB Power Generation Sdn. Bhd.","grade":"E16","group":1,"marks":{},"name":"Nabihah binti Ahmad Hilmi","no":19,"staffId":10091016},{"id":"10091995","dept":"StakeholdrMgmt","grade":"E16","group":3,"marks":{},"name":"Mohd Ashraff bin Mohd Sanusi","no":59,"staffId":10091995},{"id":"10094149","dept":"Business Development & Execution","grade":"E15","group":1,"marks":{},"name":"Seow Casey","no":22,"staffId":10094149},{"id":"10094458","dept":"TNB Repair & Maintenance Sdn. Bhd.","grade":"E15","group":3,"marks":{},"name":"Ahmad Fakhrul Hakim bin Zamri","no":51,"staffId":10094458},{"id":"10094478","dept":"Business Development & Execution","grade":"E14","group":4,"marks":{},"name":"Mohd Zulfikri bin Kamaruzzaman","no":87,"staffId":10094478},{"id":"10094513","dept":"Finance","grade":"E15","group":3,"marks":{},"name":"Faiq Khalil bin Mohd Amin","no":55,"staffId":10094513},{"id":"10094558","dept":"Business Development & Execution","grade":"E15","group":2,"marks":{},"name":"Haryani binti Ahmad","no":30,"staffId":10094558},{"id":"10095725","dept":"Transformation,Strategy & Sustainability","grade":"E15","group":3,"marks":{},"name":"Huzairee bin Abdul Halim","no":56,"staffId":10095725},{"id":"10095908","dept":"Business Development & Execution","grade":"E16","group":4,"marks":{},"name":"Muhamad Syafiq bin Nasurudin","no":88,"staffId":10095908}],"users":[{"id":"admin","username":"admin","displayName":"Syed Ahmad Razali (Admin)","role":"admin","passwordHash":"0b91ed8e4c5e1f774d48c50b8d0362305e8047843087e5470d9282f5a5431255"},{"id":"adminassistant","username":"adminassistant","displayName":"Admin Assistant","role":"admin","passwordHash":"f8b8d8c90e337adac8f166c93a195d00fc32a954e87bf9161b5f4013dfab9355"},{"id":"azmibinawi","username":"azmibinawi","displayName":"Azmi Bin Awi","role":"admin","passwordHash":"d429d38e1f3b2ac47fa5e2e314c4d935548e7d1611272f90c535826d439acdc1"}]};
-
-  async function seedCollectionIfEmpty(firestore, name, docs){
-    const snap = await getDocs(collection(firestore, name));
-    if(!snap.empty) return;
-    const batch = writeBatch(firestore);
-    docs.forEach(d => {
-      const { id, ...data } = d;
-      batch.set(doc(firestore, name, String(id)), data);
-    });
-    await batch.commit();
   }
 
   try{
     const app = initializeApp(firebaseConfig);
     const firestore = getFirestore(app);
-    // Every cycle year (2025-2030) starts from the same 37-program /
-    // 95-talent roster. 2026 keeps its live marks; every other year seeds
-    // with marks reset to empty since each is a fresh cycle.
-    const SEED_YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
-    await Promise.all([
-      ...SEED_YEARS.flatMap(year => [
-        seedCollectionIfEmpty(firestore, 'programs_' + year, FIREBASE_SEED.programs),
-        seedCollectionIfEmpty(
-          firestore,
-          'talents_' + year,
-          year === 2026 ? FIREBASE_SEED.talents : FIREBASE_SEED.talents.map(t => ({ ...t, marks: {} }))
-        )
-      ]),
-      seedCollectionIfEmpty(firestore, 'users', FIREBASE_SEED.users)
-    ]);
+    const auth = getAuth(app);
+    // A second app instance lets an admin create a login without being signed out themselves.
+    const helperAuth = getAuth(initializeApp(firebaseConfig, 'account-helper'));
 
     function wrapCollection(name){
       const collRef = collection(firestore, name);
+      const toSnap = snap => ({ docs: snap.docs.map(d=>({ id:d.id, data:()=>d.data() })) });
       return {
         doc(id){
           const docRef = doc(firestore, name, String(id));
           return {
+            async get(){ const s = await getDoc(docRef); return s.exists() ? { id:s.id, ...s.data() } : null; },
             async set(data){ await setDoc(docRef, data); },
             async update(data){ await updateDoc(docRef, flattenForUpdate(data)); },
             async delete(){ await deleteDoc(docRef); }
           };
         },
-        onSnapshot(onNext, onError){
-          return onSnapshot(collRef, snap=>{
-            onNext({ docs: snap.docs.map(d=>({ id:d.id, data:()=>d.data() })) });
-          }, onError);
-        },
+        onSnapshot(onNext, onError){ return onSnapshot(collRef, snap=> onNext(toSnap(snap)), onError); },
         orderBy(field, dir){
           const make = (constraints)=>({
-            onSnapshot(onNext, onError){
-              return onSnapshot(query(collRef, ...constraints), snap=>{
-                onNext({ docs: snap.docs.map(d=>({ id:d.id, data:()=>d.data() })) });
-              }, onError);
-            },
+            onSnapshot(onNext, onError){ return onSnapshot(query(collRef, ...constraints), snap=> onNext(toSnap(snap)), onError); },
             limit(n){ return make(constraints.concat([limit(n)])); }
           });
           return make([orderBy(field, dir || 'asc')]);
@@ -1188,12 +1556,32 @@
       };
     }
 
-    window.__firebaseReady({ collection: wrapCollection });
+    const authApi = {
+      USER_DOMAIN, toEmail,
+      onChange(cb){ return onAuthStateChanged(auth, cb); },
+      async google(){ const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt:'select_account' }); return signInWithPopup(auth, p); },
+      async signIn(username, password){ return signInWithEmailAndPassword(auth, toEmail(username), password); },
+      async signOut(){ return signOut(auth); },
+      async createAccount(username, password){
+        const cred = await createUserWithEmailAndPassword(helperAuth, toEmail(username), password);
+        await signOut(helperAuth);
+        return cred.user.email;
+      },
+      async changePassword(currentPassword, newPassword){
+        const u = auth.currentUser;
+        if(!u) throw new Error('not-signed-in');
+        await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, currentPassword));
+        await updatePassword(u, newPassword);
+      }
+    };
+
+    window.__firebaseReady({ collection: wrapCollection, auth: authApi });
   }catch(err){
     console.warn('Firebase init failed', err);
     window.__firebaseFailed(err);
   }
 </script>
+
 
 <script>
   const SEED ={"meta": {"snapshotDateLabel": "10 September 2026", "passThreshold": 15, "recommendedMinimum": 20, "guidelineCategoryPoints": 56, "totalCycleMaxPoints": 87}, "categories": [{"label": "*Speaker:    International organiser (ENLIT, CEPSI, OGA, etc)", "points": 10}, {"label": "Local organiser (ie Talent conference, TOM, etc)", "points": 8}, {"label": "Speaker for knowledge sharing (webex)", "points": 5}, {"label": "Moderator for top management (L2 session, sembang santai, board, etc)", "points": 5}, {"label": "Organiser / Person-in-Charge (ie technical visit)", "points": 5}, {"label": "Group Leader / Committee Leader", "points": 5}, {"label": "*Trainer (SMEs, ILSAs, etc)", "points": 5}, {"label": "*MC for any events (internal/external)", "points": 3}, {"label": "Moderator for knowledge sharing (webex)", "points": 3}, {"label": "GENCO Talent Committee (outing/sports)", "points": 3}, {"label": "Attend Module", "points": 2}, {"label": "Engagement with Others / Proactive to provide inputs (during Class)", "points": 1}, {"label": "Attendance via webex / Participant (Outing/Sports) / GLG Observer", "points": 1}], "notes": ["Minimum points to be achieved by talent x ≥ 20 points", "Points to be evaluated by Talent Management (TM)", "Scorecard must be submitted by the talent to TM when necessary along with supporting documents", "Each talent is required to participate in GLG events only once", "Activities organized by TM and participation will be scanned via the QR code provided", "Activities other than organized by TM shall be submitted to TM via Scorecard"], "programs": [{"label": "Observer GLG (2 marks)", "points": 2, "id": "p1", "order": 0, "custom": false}, {"label": "Presenter GExComm/GLG/GerComm/GPC (3 marks)", "points": 3, "id": "p2", "order": 1, "custom": false}, {"label": "Moderator IC or Speaker Webex (5 marks)", "points": 5, "id": "p3", "order": 2, "custom": false}, {"label": "Moderator GBC/KEx (3 marks)", "points": 3, "id": "p4", "order": 3, "custom": false}, {"label": "Inspiring Conversation – Session 1 (3 marks)", "points": 3, "id": "p5", "order": 4, "custom": false}, {"label": "Inspiring Conversation – Session 2 (3 marks)", "points": 3, "id": "p6", "order": 5, "custom": false}, {"label": "Inspiring Conversation – Session 3 (3 marks)", "points": 3, "id": "p7", "order": 6, "custom": false}, {"label": "Inspiring Conversation – Session 4 (3 marks)", "points": 3, "id": "p8", "order": 7, "custom": false}, {"label": "Inspiring Conversation – Session 5 (3 marks)", "points": 3, "id": "p9", "order": 8, "custom": false}, {"label": "Inspiring Conversation – Session 6 (3 marks)", "points": 3, "id": "p10", "order": 9, "custom": false}, {"label": "KEx 1 (1 mark)", "points": 1, "id": "p11", "order": 10, "custom": false}, {"label": "KEx 2 (1 mark)", "points": 1, "id": "p12", "order": 11, "custom": false}, {"label": "KEx 3 (1 mark)", "points": 1, "id": "p13", "order": 12, "custom": false}, {"label": "KEx 4 (1 mark)", "points": 1, "id": "p14", "order": 13, "custom": false}, {"label": "KEx 5 (1 mark)", "points": 1, "id": "p15", "order": 14, "custom": false}, {"label": "KEx 6 (1 mark)", "points": 1, "id": "p16", "order": 15, "custom": false}, {"label": "KEx 7 (1 mark)", "points": 1, "id": "p17", "order": 16, "custom": false}, {"label": "KEx 8 (1 mark)", "points": 1, "id": "p18", "order": 17, "custom": false}, {"label": "Module 1 – Session 1 (2 marks)", "points": 2, "id": "p19", "order": 18, "custom": false}, {"label": "Module 1 – Session 2 (2 marks)", "points": 2, "id": "p20", "order": 19, "custom": false}, {"label": "Module 1 – Session 3 (2 marks)", "points": 2, "id": "p21", "order": 20, "custom": false}, {"label": "Module 1 – Session 4 (2 marks)", "points": 2, "id": "p22", "order": 21, "custom": false}, {"label": "Module 2 – Session 1 (2 marks)", "points": 2, "id": "p23", "order": 22, "custom": false}, {"label": "Module 2 – Session 2 (2 marks)", "points": 2, "id": "p24", "order": 23, "custom": false}, {"label": "Module 2 – Session 3 (2 marks)", "points": 2, "id": "p25", "order": 24, "custom": false}, {"label": "High Impact 17/6/25 (2 marks)", "points": 2, "id": "p26", "order": 25, "custom": false}, {"label": "High Impact 18/6/25 (3 marks)", "points": 3, "id": "p27", "order": 26, "custom": false}, {"label": "High Impact 19/6/25 (2 marks)", "points": 2, "id": "p28", "order": 27, "custom": false}, {"label": "High Impact 8/9/25 (2 marks)", "points": 2, "id": "p29", "order": 28, "custom": false}, {"label": "High Impact 9/9/25 (3 marks)", "points": 3, "id": "p30", "order": 29, "custom": false}, {"label": "High Impact 10/9/25 (2 marks)", "points": 2, "id": "p31", "order": 30, "custom": false}, {"label": "Site Visit", "points": null, "id": "p32", "order": 31, "custom": false}, {"label": "Trainer SME (5 marks)", "points": 5, "id": "p33", "order": 32, "custom": false}, {"label": "Trainer NeoGen (5 marks)", "points": 5, "id": "p34", "order": 33, "custom": false}, {"label": "SME Trainer NextGen 1/2 (5 marks)", "points": 5, "id": "p35", "order": 34, "custom": false}, {"label": "Others", "points": null, "id": "p36", "order": 35, "custom": false}, {"label": "Group Leader (5 marks)", "points": 5, "id": "p37", "order": 36, "custom": false}], "talents": [{"id": "10071864", "no": 1, "name": "Abdul Rahman Bin Samin", "staffId": 10071864, "grade": "E17", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10085666", "no": 2, "name": "Agnes Ang Ooi Foong", "staffId": 10085666, "grade": "E15", "dept": "Finance", "marks": {}, "group": 1}, {"id": "10084254", "no": 3, "name": "Ahmad Najib bin Mohamad Yusof", "staffId": 10084254, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10028758", "no": 4, "name": "Anas bin Ahmad Kamal", "staffId": 10028758, "grade": "E17", "dept": "Asset Operation & Management", "marks": {}, "group": 1}, {"id": "10084257", "no": 5, "name": "Azmil Khalili bin Md Khazali", "staffId": 10084257, "grade": "E17", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 1}, {"id": "10086177", "no": 6, "name": "Azren Izliani binti Mohd Razali", "staffId": 10086177, "grade": "E16", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 1}, {"id": "10028714", "no": 7, "name": "Chan Kim Foon", "staffId": 10028714, "grade": "E17", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10082023", "no": 8, "name": "Hariharan a/l R. Balan", "staffId": 10082023, "grade": "E17(S)", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10084716", "no": 9, "name": "Low Chau Ming", "staffId": 10084716, "grade": "E17", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10084722", "no": 10, "name": "Mohammad Al Ashraf bin Ibaharin", "staffId": 10084722, "grade": "E16", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10087263", "no": 11, "name": "Mohd Fahmi bin Mohd Yusoff", "staffId": 10087263, "grade": "E16(S)", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10086204", "no": 12, "name": "Mohd Nadzri bin Yahaya", "staffId": 10086204, "grade": "E15", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10088170", "no": 13, "name": "Mohd Rafie bin Samsudin", "staffId": 10088170, "grade": "E16", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 1}, {"id": "10084915", "no": 14, "name": "Mohd Saifuddin bin Mohd Ali", "staffId": 10084915, "grade": "E15", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10084908", "no": 15, "name": "Mohd. Hafiz Shazni bin Harron", "staffId": 10084908, "grade": "E16", "dept": "Technology & Engineering", "marks": {}, "group": 1}, {"id": "10085577", "no": 16, "name": "Muhamad Syazwan bin Mohd Salleh", "staffId": 10085577, "grade": "E16", "dept": "Southern Power Generation Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10085799", "no": 17, "name": "Muhammad b Abdullah @ Abdullah Sani", "staffId": 10085799, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10090397", "no": 18, "name": "Muhammad Sufi bin Ahmad Nasir", "staffId": 10090397, "grade": "E15", "dept": "Technology & Engineering", "marks": {}, "group": 1}, {"id": "10091016", "no": 19, "name": "Nabihah binti Ahmad Hilmi", "staffId": 10091016, "grade": "E16", "dept": "TNB Power Generation Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10090391", "no": 20, "name": "Nor Hazwani Binti Musiran", "staffId": 10090391, "grade": "E15", "dept": "Asset Operation & Management", "marks": {}, "group": 1}, {"id": "10028595", "no": 21, "name": "Norleen Bt Muhammat", "staffId": 10028595, "grade": "E17", "dept": "TNB Power Generation Sdn. Bhd.", "marks": {}, "group": 1}, {"id": "10094149", "no": 22, "name": "Seow Casey", "staffId": 10094149, "grade": "E15", "dept": "Business Development & Execution", "marks": {}, "group": 1}, {"id": "10084322", "no": 23, "name": "Syahira binti Zakariah", "staffId": 10084322, "grade": "E15", "dept": "Finance", "marks": {}, "group": 1}, {"id": "10085794", "no": 24, "name": "Zulkifli bin Mohd Ali", "staffId": 10085794, "grade": "E16", "dept": "Technology & Engineering", "marks": {}, "group": 1}, {"id": "10085710", "no": 25, "name": "Ahmad Faizul bin Ismail", "staffId": 10085710, "grade": "E16", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 2}, {"id": "10027583", "no": 26, "name": "Ahmad Nazmi Bin Hj.Yusoff", "staffId": 10027583, "grade": "E17", "dept": "Technology & Engineering", "marks": {}, "group": 2}, {"id": "10084874", "no": 27, "name": "Amiruddin bin Rahmat", "staffId": 10084874, "grade": "E16", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 2}, {"id": "10087939", "no": 28, "name": "Angeline Rebekah a/p Joseph", "staffId": 10087939, "grade": "E15", "dept": "Finance", "marks": {}, "group": 2}, {"id": "10028363", "no": 29, "name": "Chin Sun Sek", "staffId": 10028363, "grade": "E17", "dept": "Stesen Janakuasa Sultan Azlan Shah", "marks": {}, "group": 2}, {"id": "10094558", "no": 30, "name": "Haryani binti Ahmad", "staffId": 10094558, "grade": "E15", "dept": "Business Development & Execution", "marks": {}, "group": 2}, {"id": "10081204", "no": 31, "name": "Khairuz Ezlan bin Kamarudin", "staffId": 10081204, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 2}, {"id": "10085690", "no": 32, "name": "Masyitah binti Abu Samah", "staffId": 10085690, "grade": "E15", "dept": "Technology & Engineering", "marks": {}, "group": 2}, {"id": "10085720", "no": 33, "name": "Mohd Akram bin Abdullah", "staffId": 10085720, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 2}, {"id": "10083116", "no": 34, "name": "Mohd Faizal bin Abu Hanifah", "staffId": 10083116, "grade": "E17", "dept": "Technology & Engineering", "marks": {}, "group": 2}, {"id": "10082963", "no": 35, "name": "Mohd Hisyam bin Mohd Ramli", "staffId": 10082963, "grade": "E16", "dept": "Stesen Janakuasa Tuanku Jaafar", "marks": {}, "group": 2}, {"id": "10027278", "no": 36, "name": "Mohd Nazim Bin Abdul Razak", "staffId": 10027278, "grade": "E17", "dept": "Asset Operation & Management", "marks": {}, "group": 2}, {"id": "10084914", "no": 37, "name": "Mohd Rashid bin Mohd Radzi", "staffId": 10084914, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 2}, {"id": "10085704", "no": 38, "name": "Mohd Saifuddin bin Zakaria", "staffId": 10085704, "grade": "E16", "dept": "Stesen-Stesen J.kuasa Cameron Highlands", "marks": {}, "group": 2}, {"id": "10082968", "no": 39, "name": "Mohd Tamrin bin Tajudin", "staffId": 10082968, "grade": "E16", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 2}, {"id": "10082376", "no": 40, "name": "Moshair bin Mohd", "staffId": 10082376, "grade": "E16", "dept": "Stesen Janakuasa Tuanku Muhriz", "marks": {}, "group": 2}, {"id": "10082054", "no": 41, "name": "Muhammad Azfar bin Aziz", "staffId": 10082054, "grade": "E16", "dept": "Stesen Janakuasa Sultan Azlan Shah", "marks": {}, "group": 2}, {"id": "10028279", "no": 42, "name": "Muhammad Hafiizh Bin Draman", "staffId": 10028279, "grade": "E17", "dept": "Stesen Janakuasa Connaught Bridge", "marks": {}, "group": 2}, {"id": "10084970", "no": 43, "name": "Muhammad Syafeerul Reeza bin Sobri", "staffId": 10084970, "grade": "E15", "dept": "Asset Operation & Management", "marks": {}, "group": 2}, {"id": "10085592", "no": 44, "name": "Noor Hidayah binti Ismail", "staffId": 10085592, "grade": "E15", "dept": "Technology & Engineering", "marks": {}, "group": 2}, {"id": "10081218", "no": 45, "name": "Noryusuhasriq bin Mohd Yusof", "staffId": 10081218, "grade": "E17", "dept": "Technology & Engineering", "marks": {}, "group": 2}, {"id": "10086220", "no": 46, "name": "Rahimy bin Yaakub", "staffId": 10086220, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 2}, {"id": "10084801", "no": 47, "name": "Shamini Mary a/p Xavier", "staffId": 10084801, "grade": "E16", "dept": "Finance", "marks": {}, "group": 2}, {"id": "10085793", "no": 48, "name": "Toh Chih Kang", "staffId": 10085793, "grade": "E16(S)", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 2}, {"id": "10085654", "no": 50, "name": "Abuzar bin Narin", "staffId": 10085654, "grade": "E16", "dept": "Asset Operation & Management", "marks": {}, "group": 3}, {"id": "10094458", "no": 51, "name": "Ahmad Fakhrul Hakim bin Zamri", "staffId": 10094458, "grade": "E15", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 3}, {"id": "10087105", "no": 52, "name": "Akasya bin Asha'ari", "staffId": 10087105, "grade": "E15", "dept": "Asset Operation & Management", "marks": {}, "group": 3}, {"id": "10028462", "no": 53, "name": "Amirul Hakimi Bin Husain", "staffId": 10028462, "grade": "E15", "dept": "Technology & Engineering", "marks": {}, "group": 3}, {"id": "10085973", "no": 54, "name": "Ariff bin Adam", "staffId": 10085973, "grade": "E15", "dept": "Business Development & Execution", "marks": {}, "group": 3}, {"id": "10094513", "no": 55, "name": "Faiq Khalil bin Mohd Amin", "staffId": 10094513, "grade": "E15", "dept": "Finance", "marks": {}, "group": 3}, {"id": "10095725", "no": 56, "name": "Huzairee bin Abdul Halim", "staffId": 10095725, "grade": "E15", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 3}, {"id": "10028261", "no": 57, "name": "Khusza'Eran Bin Mohamed", "staffId": 10028261, "grade": "E17", "dept": "Technology & Engineering", "marks": {}, "group": 3}, {"id": "10085611", "no": 58, "name": "Mohamad Riduan bin Marsidi", "staffId": 10085611, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 3}, {"id": "10091995", "no": 59, "name": "Mohd Ashraff bin Mohd Sanusi", "staffId": 10091995, "grade": "Not Specified", "dept": "Not Specified", "marks": {}, "group": 3}, {"id": "10090234", "no": 60, "name": "Mohd Farid bin Mohd Marzuki", "staffId": 10090234, "grade": "E15", "dept": "Stesen-Stesen J.kuasa Cameron Highlands", "marks": {}, "group": 3}, {"id": "10082048", "no": 61, "name": "Mohd Nazim bin Mohd Sabri", "staffId": 10082048, "grade": "E16", "dept": "Stesen-Stesen Janakuasa Sungai Perak", "marks": {}, "group": 3}, {"id": "10087948", "no": 62, "name": "Mohd Sallehuddin bin Abd Rahman", "staffId": 10087948, "grade": "E16", "dept": "Stesen-Stesen J.kuasa Cameron Highlands", "marks": {}, "group": 3}, {"id": "10085650", "no": 63, "name": "Mohd Zaki bin Abdul Manaf", "staffId": 10085650, "grade": "E16", "dept": "Asset Operation & Management", "marks": {}, "group": 3}, {"id": "10082382", "no": 64, "name": "Muhammad Azham bin Ab. Hamid", "staffId": 10082382, "grade": "E16", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 3}, {"id": "10085664", "no": 65, "name": "Muhammad Hisham bin Sulaiman", "staffId": 10085664, "grade": "E15", "dept": "Stesen-Stesen J.kuasa Cameron Highlands", "marks": {}, "group": 3}, {"id": "10089017", "no": 66, "name": "Nur Azlan bin Abdul Malek", "staffId": 10089017, "grade": "E16(S)", "dept": "Technology & Engineering", "marks": {}, "group": 3}, {"id": "10087117", "no": 67, "name": "Mohd Riduan bin Mat Noor", "staffId": 10087117, "grade": "E15", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 3}, {"id": "10082378", "no": 68, "name": "Muhamad Jazmi bin Yacob", "staffId": 10082378, "grade": "E17", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 3}, {"id": "10084307", "no": 69, "name": "Muhaz Rizal bin Muhamad", "staffId": 10084307, "grade": "E16", "dept": "Technology & Engineering", "marks": {}, "group": 3}, {"id": "10087090", "no": 70, "name": "Rizwan Bin Kamarudin", "staffId": 10087090, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 3}, {"id": "10090380", "no": 71, "name": "Wan Mohd Rafiq bin Wan Mohd Raimi", "staffId": 10090380, "grade": "E16", "dept": "Asset Operation & Management", "marks": {}, "group": 3}, {"id": "10027346", "no": 72, "name": "Adam Craig Jayaprakasam", "staffId": 10027346, "grade": "E17", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10082348", "no": 73, "name": "Ahmad Mahathir bin Kamaruddin", "staffId": 10082348, "grade": "E17", "dept": "Legal Services", "marks": {}, "group": 4}, {"id": "10027992", "no": 74, "name": "Amri Bin Mohd Bakri", "staffId": 10027992, "grade": "E17", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10028565", "no": 75, "name": "Azmi Bin Awi", "staffId": 10028565, "grade": "E17", "dept": "People Experience - GenCo & NED", "marks": {}, "group": 4}, {"id": "10084877", "no": 76, "name": "Balbir Shah @ Mohd Faddullah", "staffId": 10084877, "grade": "E17", "dept": "Green Asset Management", "marks": {}, "group": 4}, {"id": "10082357", "no": 77, "name": "Haniff bin Bahaman", "staffId": 10082357, "grade": "E16", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 4}, {"id": "10084889", "no": 78, "name": "Khairil bin Ahmad Muhajir", "staffId": 10084889, "grade": "E16", "dept": "TNB Repair & Maintenance Sdn. Bhd.", "marks": {}, "group": 4}, {"id": "10087224", "no": 79, "name": "Lee Wei Chen", "staffId": 10087224, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10086729", "no": 80, "name": "Khairul Azmir bin Abdullah", "staffId": "10086729", "grade": "E15", "dept": "Asset Operation & Management", "marks": {}, "group": 4}, {"id": "10081210", "no": 81, "name": "Mohd Azrul bin Aziz", "staffId": 10081210, "grade": "E16", "dept": "Technology & Engineering", "marks": {}, "group": 4}, {"id": "10085718", "no": 83, "name": "Mohd Idzrul Hisyam bin Ibrahim", "staffId": 10085718, "grade": "E15", "dept": "Stesen Janakuasa Sultan Ibrahim", "marks": {}, "group": 4}, {"id": "10087095", "no": 84, "name": "Mohd Nur Haniff bin Latif", "staffId": 10087095, "grade": "E16", "dept": "Transformation,Strategy & Sustainability", "marks": {}, "group": 4}, {"id": "10086192", "no": 85, "name": "Mohd Ridzuan bin A Bakar", "staffId": 10086192, "grade": "E15", "dept": "People Experience - GenCo & NED", "marks": {}, "group": 4}, {"id": "10085618", "no": 86, "name": "Mohd Shamsul bin Ismail", "staffId": 10085618, "grade": "E16", "dept": "Asset Operation & Management", "marks": {}, "group": 4}, {"id": "10094478", "no": 87, "name": "Mohd Zulfikri bin Kamaruzzaman", "staffId": 10094478, "grade": "E14", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10095908", "no": 88, "name": "Muhamad Syafiq bin Nasurudin", "staffId": 10095908, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10085706", "no": 89, "name": "Muhammad Azlan bin Md Jais", "staffId": 10085706, "grade": "E16", "dept": "Asset Operation & Management", "marks": {}, "group": 4}, {"id": "10081213", "no": 90, "name": "Muhammad Shaiful bin Abu Bakar", "staffId": 10081213, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10085675", "no": 91, "name": "Murni binti Zamri", "staffId": 10085675, "grade": "E15", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10085807", "no": 92, "name": "Norhidayah binti Ramli", "staffId": 10085807, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10089129", "no": 93, "name": "Nurul Farhana binti Ahmad", "staffId": 10089129, "grade": "E15", "dept": "Finance", "marks": {}, "group": 4}, {"id": "10027932", "no": 94, "name": "Roshidi Bin Khamis", "staffId": 10027932, "grade": "E17", "dept": "Technology & Engineering", "marks": {}, "group": 4}, {"id": "10085602", "no": 95, "name": "Suhendden a/l Manohara", "staffId": 10085602, "grade": "E15", "dept": "Technology & Engineering", "marks": {}, "group": 4}, {"id": "10087077", "no": 96, "name": "Zaharati Akmal binti Abdul Rasid", "staffId": 10087077, "grade": "E16", "dept": "Business Development & Execution", "marks": {}, "group": 4}, {"id": "10084283", "no": 82, "name": "Mohd Hafiz bin Isahak", "staffId": 10084283, "grade": "E17", "dept": "Not Specified", "marks": {}, "group": null}]};
@@ -1233,6 +1621,24 @@
     chartUp:'M4 20V14M9 20v-8M14 20v-5M19 20V8M4 10l5-4 5 3 6-5',
     menu:'M4 7h16M4 12h16M4 17h10',
     close:'M6 6l12 12M18 6 6 18',
+    gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
+    moon:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+    palette:'M12 3a9 9 0 1 0 0 18c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.9-9-7.9zM7.5 12.5h.01M9.5 8h.01M14.5 8h.01M17 11.5h.01',
+    textformat:'M3 19 8 6l5 13M5 14h6M14 19l3.5-9 3.5 9M15.2 16h4.6',
+    fontA:'M4 7V5h12v2M10 5v14M7 19h6M14 13v-1h7v1M17.5 12v7M16 19h3',
+    layers:'M12 3 2 8l10 5 10-5zM2 16l10 5 10-5M2 12l10 5 10-5',
+    photo:'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l5-5 5 5 2-2 4 4M15.5 9.5h.01',
+    sidebar:'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16',
+    motion:'M3 12h3l3-7 4 14 3-7h5',
+    info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',
+    download:'M12 4v11M7 10l5 5 5-5M5 20h14',
+    sheet:'M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M8.5 12l5 6M13.5 12l-5 6',
+    sync:'M20 11a8 8 0 0 0-14.9-3.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.9 3.5M20 20v-3.5h-3.5',
+    user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+    check:'M5 12.5l4.5 4.5L19 7.5',
+    device:'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+    phone:'M5 4h3.5l1.5 4.5-2 1.5a11 11 0 0 0 6 6l1.5-2L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z',
+    mail:'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM3.5 7l8.5 6 8.5-6',
     personBolt:'M8.5 8a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 22v-3a6 6 0 0 1 9.5-4.9M17 9l-4 6.5h4L15 22l5.5-8h-4l2-5z'
   };
   function iconSvg(name, size){
@@ -1263,7 +1669,7 @@
   ============================================================ */
   const CYCLE_YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
   const DEFAULT_CYCLE_YEAR = 2026;
-  let currentYear = DEFAULT_CYCLE_YEAR;
+  let currentYear = CYCLE_YEARS.includes(Number(window.appSettings && window.appSettings.defaultCycle)) ? Number(window.appSettings.defaultCycle) : DEFAULT_CYCLE_YEAR;
   let programs = SEED.programs.map(p => ({...p}));
   // Sorts by group (unassigned last), keeping each talent's existing relative
   // order within a group as the tie-break, then renumbers "no" 1..N with no
@@ -1319,6 +1725,7 @@
       if(typeof hideTip === 'function') hideTip();
       if(btn.dataset.tab === 'directory') renderDirectory();
       if(btn.dataset.tab === 'overview') renderOverview();
+      if(btn.dataset.tab === 'settings') renderSettingsInfo();
       window.scrollTo({ top:0, behavior:'smooth' });
     });
   });
@@ -1453,41 +1860,6 @@
     }, err=>{ console.warn('trend snapshot error', err); });
   }
 
-  async function connectDb(){
-    try{
-      if(typeof window.claude !== 'undefined' && window.claude.use){
-        // Running inside claude.ai — use the built-in shared-data bridge.
-        db = await window.claude.use('db');
-        if(!db) throw new Error('not-granted');
-      } else if(window.__firebaseReadyPromise){
-        // Running outside claude.ai (e.g. GitHub Pages) — use Firebase instead.
-        db = await window.__firebaseReadyPromise;
-      } else {
-        throw new Error('no-bridge');
-      }
-      usingDb = true;
-      setSync('live');
-
-      db.collection('users').onSnapshot(snap=>{
-        const docs = snap.docs.map(d=>({ id:d.id, ...d.data() }));
-        users = docs;
-        tryAutoLogin();
-        if(isAdminUser()) renderUsers();
-      }, err=>{ console.warn('users snapshot error', err); });
-
-      subscribeToYear(currentYear);
-
-    }catch(e){
-      usingDb = false;
-      db = null;
-      setSync('offline');
-      subscribeToYear(currentYear);
-      if(!users.length) users = [OFFLINE_FALLBACK_ADMIN];
-      renderAll();
-      tryAutoLogin();
-    }
-  }
-
   /* ============================================================
      CRUD: PROGRAMS
   ============================================================ */
@@ -1586,6 +1958,8 @@
     document.getElementById('participantGroupInput').value = talent && talent.group != null ? String(talent.group) : '';
     document.getElementById('participantGradeInput').value = talent ? talent.grade : '';
     document.getElementById('participantDeptInput').value = talent ? talent.dept : '';
+    document.getElementById('participantPhoneInput').value = talent && talent.phone ? talent.phone : '';
+    document.getElementById('participantEmailInput').value = talent && talent.email ? talent.email : '';
     document.getElementById('gradeOptions').innerHTML = [...new Set(talents.map(t=>t.grade))].sort().map(g=>`<option value="${escapeHtml(g)}">`).join('');
     document.getElementById('deptOptions').innerHTML = [...new Set(talents.map(t=>t.dept))].sort().map(d=>`<option value="${escapeHtml(d)}">`).join('');
     document.getElementById('participantModalOverlay').hidden = false;
@@ -1604,12 +1978,16 @@
     const dept = document.getElementById('participantDeptInput').value.trim() || 'Not Specified';
     if(!name){ showToast('Give the participant a name.', true); return; }
     if(!staffIdRaw){ showToast('Give the participant a staff ID.', true); return; }
+    const phone = document.getElementById('participantPhoneInput').value.trim();
+    const email = document.getElementById('participantEmailInput').value.trim().toLowerCase();
+    if(phone && !/^[+0-9][0-9 ()-]{5,19}$/.test(phone)){ showToast('Phone number: use digits, spaces, + or - only.', true); return; }
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showToast('That email address does not look right.', true); return; }
 
     if(editingParticipantId){
       const idx = talents.findIndex(t=>t.id===editingParticipantId);
-      if(idx>-1){ talents[idx] = { ...talents[idx], name, group, grade, dept }; }
+      if(idx>-1){ talents[idx] = { ...talents[idx], name, group, grade, dept, phone, email }; }
       if(usingDb){
-        try{ await db.collection(talentsCol()).doc(editingParticipantId).update({ name, group, grade, dept }); }
+        try{ await db.collection(talentsCol()).doc(editingParticipantId).update({ name, group, grade, dept, phone, email }); }
         catch(e){ showToast('Could not save changes — try again.', true); }
       } else { saveLocal(); }
       showToast('Participant updated.'); logActivity('Updated talent record: ' + name);
@@ -1617,10 +1995,10 @@
       const id = staffIdRaw.replace(/[^A-Za-z0-9_\-.~:@+]/g, '');
       if(talents.some(t=>t.id===id)){ showToast('A participant with that staff ID already exists.', true); return; }
       const no = talents.length ? Math.max(...talents.map(t=>t.no||0)) + 1 : 1;
-      const newTalent = { id, no, name, staffId: staffIdRaw, group, grade, dept, marks:{} };
+      const newTalent = { id, no, name, staffId: staffIdRaw, group, grade, dept, phone, email, marks:{} };
       talents.push(newTalent);
       if(usingDb){
-        try{ await db.collection(talentsCol()).doc(id).set({ no, name, staffId: staffIdRaw, group, grade, dept, marks:{} }); }
+        try{ await db.collection(talentsCol()).doc(id).set({ no, name, staffId: staffIdRaw, group, grade, dept, phone, email, marks:{} }); }
         catch(e){ showToast('Could not add participant — try again.', true); }
       } else { saveLocal(); }
       showToast('Participant added.'); logActivity('Added new talent record: ' + name);
@@ -1658,6 +2036,7 @@
     document.getElementById('userPasswordInput').value = '';
     document.getElementById('userPasswordInput').placeholder = user ? 'Leave blank to keep current password' : 'Choose a password';
     document.getElementById('userRoleInput').value = user ? user.role : 'viewer';
+    configureUserModal(user);
     document.getElementById('userModalOverlay').hidden = false;
     document.getElementById('userDisplayNameInput').focus();
   }
@@ -1666,6 +2045,7 @@
     editingUsername = null;
   }
   async function saveUserFromModal(){
+    if(fbAuth) return saveFirebaseUser();
     const displayName = document.getElementById('userDisplayNameInput').value.trim();
     const usernameRaw = document.getElementById('userUsernameInput').value.trim();
     const password = document.getElementById('userPasswordInput').value;
@@ -1713,7 +2093,7 @@
     openConfirm('Remove user?', `Remove the login for "${user.displayName}" (${user.username})? They will no longer be able to sign in.`, async ()=>{
       users = users.filter(u=>u.username!==user.username);
       if(usingDb){
-        try{ await db.collection('users').doc(user.username).delete(); }
+        try{ if(fbAuth) await db.collection('roles').doc(user.id).delete(); else await db.collection('users').doc(user.username).delete(); }
         catch(e){ showToast('Could not remove user — try again.', true); }
       } else { saveLocal(); }
       showToast('User removed.'); logActivity('Removed login for ' + user.displayName);
@@ -1735,12 +2115,12 @@
     document.getElementById('usersBody').innerHTML = users.map(u=>`
       <tr>
         <td>${escapeHtml(u.displayName)}${currentUser && currentUser.username===u.username ? ' <span class="pill-status Pass" style="padding:1px 8px;">you</span>' : ''}</td>
-        <td class="num">${escapeHtml(u.username)}</td>
+        <td class="num">${escapeHtml(u.username)}${u.kind === 'google' ? ' <span class="pill-status" style="padding:1px 8px;">Google</span>' : ''}${u.owner ? ' <span class="pill-status Pass" style="padding:1px 8px;">owner</span>' : ''}</td>
         <td>${u.role === 'admin' ? 'Admin' : 'Viewer'}</td>
         <td class="actionscol">
           <div class="row-actions">
             <button class="btn btn-ghost btn-sm" title="Edit user" data-edit-user="${escapeHtml(u.username)}">✏️</button>
-            <button class="btn btn-ghost btn-sm" title="Remove user" data-remove-user="${escapeHtml(u.username)}">🗑️</button>
+            ${u.owner ? '' : `<button class="btn btn-ghost btn-sm" title="Remove user" data-remove-user="${escapeHtml(u.username)}">🗑️</button>`}
           </div>
         </td>
       </tr>`).join('');
@@ -1778,13 +2158,14 @@
     document.getElementById('logoutBtn').hidden = false;
     document.getElementById('loginError').classList.remove('show');
     applyRoleUI();
+    syncPwMenu();
     showApp();
     renderAll();
     renderUsers();
     maybeSeedTrendPoint();
   }
   function tryAutoLogin(){
-    if(currentUser) return;
+    if(currentUser || fbAuth) return;
     try{
       const raw = localStorage.getItem(SESSION_KEY);
       if(!raw) return;
@@ -1794,6 +2175,129 @@
     }catch(e){ /* ignore corrupt session cache */ }
   }
 
+
+  /* ============================================================
+     DATABASE CONNECTION + SIGN-IN
+     - claude.ai: built-in shared data, username/password list (unchanged)
+     - GitHub Pages: Firebase. Data is locked by Firestore rules; only
+       signed-in people with a role can read it. The owner signs in with
+       Google; everyone else gets a username + password from an admin.
+     - Neither reachable: local-only mode in this browser.
+  ============================================================ */
+  let fbAuth = null;          // Firebase auth helper (GitHub Pages only)
+  let unsubRoles = null;
+  const roleLabel = r => r === 'admin' ? 'Admin' : 'Viewer';
+  function authErrorText(e){
+    const c = (e && e.code) || '';
+    if(/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password/.test(c)) return 'Incorrect username or password.';
+    if(/too-many-requests/.test(c)) return 'Too many attempts. Wait a few minutes, then try again.';
+    if(/operation-not-allowed|configuration-not-found/.test(c)) return 'This sign-in method is not switched on yet in Firebase (Authentication → Sign-in method).';
+    if(/unauthorized-domain/.test(c)) return 'This website is not allowed yet. In Firebase add it under Authentication → Settings → Authorized domains.';
+    if(/popup-blocked/.test(c)) return 'The Google window was blocked. Allow pop-ups for this site and try again.';
+    if(/network-request-failed/.test(c)) return 'No internet connection. Check your connection and try again.';
+    if(/email-already-in-use/.test(c)) return 'That username has been used before. Choose a different username.';
+    if(/weak-password/.test(c)) return 'Password must be at least 6 characters.';
+    if(/permission-denied/.test(c)) return 'You do not have permission to do that.';
+    return 'Something went wrong. Please try again.';
+  }
+  function showLoginError(msg){
+    const el = document.getElementById('loginError');
+    el.textContent = msg; el.classList.add('show');
+  }
+  function mapRoleDoc(d){
+    const email = String(d.id || '').toLowerCase();
+    const local = fbAuth && email.endsWith('@' + fbAuth.USER_DOMAIN);
+    return {
+      id: email, email,
+      username: local ? email.slice(0, -(fbAuth.USER_DOMAIN.length + 1)) : email,
+      displayName: d.displayName || (local ? email.split('@')[0] : email),
+      role: d.role === 'admin' ? 'admin' : 'viewer',
+      owner: !!d.owner,
+      kind: local ? 'username' : 'google'
+    };
+  }
+  function stopRoles(){ if(unsubRoles){ try{ unsubRoles(); }catch(e){} unsubRoles = null; } }
+
+  async function onFirebaseUser(user){
+    if(!user){
+      stopRoles(); stopYearSubscriptions();
+      currentUser = null; users = [];
+      document.getElementById('userPill').hidden = true;
+      document.getElementById('logoutBtn').hidden = true;
+      document.getElementById('loginPassword').value = '';
+      showLoginScreen();
+      return;
+    }
+    const email = String(user.email || '').toLowerCase();
+    let role = null;
+    try{
+      role = await db.collection('roles').doc(email).get();
+      if(!role && user.emailVerified && user.providerData.some(p=>p.providerId === 'google.com')){
+        // First Google sign-in: only the owner is allowed (by the Firestore rules) to create their own admin entry.
+        const mine = { role:'admin', owner:true, displayName: user.displayName || email };
+        await db.collection('roles').doc(email).set(mine);
+        role = { id: email, ...mine };
+      }
+    }catch(e){ role = null; }
+    if(!role){
+      showLoginError(`${email} does not have access to this portal. Ask a Talent Management admin to add you.`);
+      try{ await fbAuth.signOut(); }catch(e){}
+      return;
+    }
+    const me = mapRoleDoc({ ...role, id: email });
+    if(!role.owner && user.displayName && !role.displayName) me.displayName = user.displayName;
+    setCurrentUser(me);
+    subscribeToYear(currentYear, { resetFirst: true });
+    stopRoles();
+    if(me.role === 'admin'){
+      unsubRoles = db.collection('roles').onSnapshot(snap=>{
+        users = snap.docs.map(d=> mapRoleDoc({ id:d.id, ...d.data() }))
+          .sort((a,b)=> (b.owner - a.owner) || String(a.displayName).localeCompare(String(b.displayName)));
+        const mine = users.find(u=>u.id === email);
+        if(mine && currentUser && (mine.role !== currentUser.role || mine.displayName !== currentUser.displayName)){
+          currentUser = { ...currentUser, role: mine.role, displayName: mine.displayName };
+          applyRoleUI(); renderAll();
+        }
+        renderUsers();
+      }, err=>{ console.warn('roles snapshot error', err); });
+    }
+  }
+
+  async function connectDb(){
+    try{
+      if(typeof window.claude !== 'undefined' && window.claude.use){
+        // Running inside claude.ai — use the built-in shared-data bridge.
+        db = await window.claude.use('db');
+        if(!db) throw new Error('not-granted');
+        usingDb = true;
+        setSync('live');
+        db.collection('users').onSnapshot(snap=>{
+          users = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+          tryAutoLogin();
+          if(isAdminUser()) renderUsers();
+        }, err=>{ console.warn('users snapshot error', err); });
+        subscribeToYear(currentYear);
+        return;
+      }
+      if(!window.__firebaseReadyPromise) throw new Error('no-bridge');
+      db = await window.__firebaseReadyPromise;
+      fbAuth = db.auth;
+      usingDb = true;
+      setSync('live');
+      document.body.classList.add('fb-mode');
+      document.getElementById('googleWrap').hidden = false;
+      document.getElementById('loginSub').textContent = 'Sign in with the username and password Talent Management gave you.';
+      fbAuth.onChange(user=>{ onFirebaseUser(user); });
+    }catch(e){
+      usingDb = false; db = null; fbAuth = null;
+      setSync('offline');
+      subscribeToYear(currentYear);
+      if(!users.length) users = [OFFLINE_FALLBACK_ADMIN];
+      renderAll();
+      tryAutoLogin();
+    }
+  }
+
   document.getElementById('loginForm').addEventListener('submit', async (e)=>{
     e.preventDefault();
     const username = document.getElementById('loginUsername').value.trim();
@@ -1801,26 +2305,119 @@
     const errEl = document.getElementById('loginError');
     errEl.classList.remove('show');
     if(!username || !password) return;
+    if(fbAuth){
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      try{ await fbAuth.signIn(username, password); }
+      catch(err){ showLoginError(authErrorText(err)); }
+      finally{ btn.disabled = false; }
+      return;
+    }
     const hash = await hashPassword(username, password);
     const match = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.passwordHash === hash);
     if(match){
       try{ localStorage.setItem(SESSION_KEY, JSON.stringify({ username: match.username, passwordHash: match.passwordHash })); }catch(e){}
       setCurrentUser(match);
     } else {
-      errEl.textContent = 'Incorrect username or password.';
-      errEl.classList.add('show');
+      showLoginError('Incorrect username or password.');
     }
+  });
+  document.getElementById('googleSignInBtn').addEventListener('click', async ()=>{
+    if(!fbAuth) return;
+    document.getElementById('loginError').classList.remove('show');
+    try{ await fbAuth.google(); }
+    catch(err){ if(!/popup-closed|cancelled-popup/.test((err && err.code) || '')) showLoginError(authErrorText(err)); }
   });
 
   document.getElementById('logoutBtn').addEventListener('click', ()=>{
+    document.getElementById('userMenu').hidden = true;
+    if(fbAuth){ fbAuth.signOut(); return; }   // onFirebaseUser(null) shows the login screen
     currentUser = null;
     try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
     document.getElementById('userPill').hidden = true;
     document.getElementById('logoutBtn').hidden = true;
-    document.getElementById('userMenu').hidden = true;
     document.getElementById('loginPassword').value = '';
     showLoginScreen();
   });
+
+  /* ---------- change my password (username logins on GitHub Pages) ---------- */
+  const pwOv = document.getElementById('pwModalOverlay');
+  function syncPwMenu(){
+    document.getElementById('pwMenuBtn').hidden = !(fbAuth && currentUser && currentUser.kind === 'username');
+  }
+  document.getElementById('pwMenuBtn').addEventListener('click', ()=>{
+    document.getElementById('userMenu').hidden = true;
+    ['pwCurrent','pwNew','pwConfirm'].forEach(id=> document.getElementById(id).value = '');
+    pwOv.hidden = false;
+    document.getElementById('pwCurrent').focus();
+  });
+  document.getElementById('pwCancelBtn').addEventListener('click', ()=>{ pwOv.hidden = true; });
+  pwOv.addEventListener('click', (e)=>{ if(e.target === pwOv) pwOv.hidden = true; });
+  document.getElementById('pwSaveBtn').addEventListener('click', async ()=>{
+    const cur = document.getElementById('pwCurrent').value, nw = document.getElementById('pwNew').value, cf = document.getElementById('pwConfirm').value;
+    if(!cur || !nw){ showToast('Fill in your current and new password.', true); return; }
+    if(nw.length < 6){ showToast('New password must be at least 6 characters.', true); return; }
+    if(nw !== cf){ showToast('The new passwords do not match.', true); return; }
+    const btn = document.getElementById('pwSaveBtn'); btn.disabled = true;
+    try{ await fbAuth.changePassword(cur, nw); pwOv.hidden = true; showToast('Password changed.'); }
+    catch(err){ showToast(authErrorText(err).replace('username or password', 'current password'), true); }
+    finally{ btn.disabled = false; }
+  });
+
+  /* ---------- Users tab on GitHub Pages: roles + Firebase logins ---------- */
+  function configureUserModal(user){
+    const fb = !!fbAuth;
+    const hint = document.getElementById('userKindHint');
+    hint.hidden = !fb;
+    document.getElementById('userUsernameLabel').textContent = fb ? 'Username or Google email' : 'Username';
+    document.getElementById('userUsernameInput').placeholder = fb ? 'e.g. nurul.ain  or  name@gmail.com' : 'e.g. nurul.ain';
+    const pwField = document.getElementById('userPasswordField');
+    if(fb && user){
+      pwField.hidden = true;
+      hint.textContent = user.kind === 'google'
+        ? 'Signs in with Google. Only the name and role can be changed here.'
+        : 'Only the name and role can be changed here. The user changes their own password from the menu (top right → Change password).';
+    } else if(fb){
+      pwField.hidden = false;
+      hint.textContent = 'A username gets a password (at least 6 characters). A Google email signs in with Google, no password needed.';
+    } else {
+      pwField.hidden = false;
+    }
+    document.getElementById('userRoleInput').disabled = !!(user && user.owner);
+  }
+  async function saveFirebaseUser(){
+    const displayName = document.getElementById('userDisplayNameInput').value.trim();
+    const raw = document.getElementById('userUsernameInput').value.trim().toLowerCase();
+    const password = document.getElementById('userPasswordInput').value;
+    const role = document.getElementById('userRoleInput').value === 'admin' ? 'admin' : 'viewer';
+    if(!displayName){ showToast('Give the user a display name.', true); return; }
+    if(editingUsername){
+      const u = users.find(x=>x.username === editingUsername);
+      if(!u) return;
+      try{ await db.collection('roles').doc(u.id).update({ displayName, role: u.owner ? 'admin' : role }); showToast('User updated.'); logActivity('Updated login for ' + displayName); }
+      catch(e){ showToast(authErrorText(e), true); return; }
+      closeUserModal();
+      return;
+    }
+    if(!raw){ showToast('Give the user a username or Google email.', true); return; }
+    const isEmail = raw.includes('@');
+    if(isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)){ showToast('That email address does not look right.', true); return; }
+    if(!isEmail && !/^[a-z0-9][a-z0-9._-]{1,30}$/.test(raw)){ showToast('Usernames use letters, numbers, dot, dash or underscore (2–31 characters).', true); return; }
+    const email = fbAuth.toEmail(raw);
+    if(users.some(x=>x.id === email)){ showToast('That user already has access.', true); return; }
+    const btn = document.getElementById('userSaveBtn'); btn.disabled = true;
+    try{
+      if(!isEmail){
+        if(password.length < 6){ showToast('Choose a password of at least 6 characters.', true); return; }
+        await fbAuth.createAccount(raw, password);
+      }
+      await db.collection('roles').doc(email).set({ displayName, role, createdAt: Date.now(), createdBy: currentUser ? currentUser.displayName : '' });
+      showToast(isEmail ? `Added. ${displayName} signs in with Google using ${raw}.` : `Added. ${displayName} signs in with username “${raw}”.`);
+      logActivity('Added login for ' + displayName);
+      closeUserModal();
+    }catch(e){ showToast(authErrorText(e), true); }
+    finally{ btn.disabled = false; }
+  }
 
   /* ============================================================
      MARK WRITES (debounced)
@@ -2134,7 +2731,7 @@
       if(grade && t.grade !== grade) return false;
       if(status && t.status !== status) return false;
       if(group && String(t.group) !== group) return false;
-      if(q && !(t.name.toLowerCase().includes(q) || String(t.staffId).includes(q) || String(t.dept||'').toLowerCase().includes(q))) return false;
+      if(q && !(t.name.toLowerCase().includes(q) || String(t.staffId).includes(q) || String(t.dept||'').toLowerCase().includes(q) || String(t.email||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && String(t.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,''))))) return false;
       return true;
     });
     rows.sort((a,b)=>{
@@ -2155,16 +2752,17 @@
       <tr>
         <td class="num">${t.no}</td>
         <td>${groupLabel(t.group)}</td>
-        <td>${escapeHtml(t.name)}</td>
+        <td class="dir-name">${escapeHtml(t.name)}${(t.phone || t.email) ? `<span class="contact-line">${t.phone ? `<a href="tel:${escapeHtml(String(t.phone).replace(/[^0-9+]/g,''))}" title="Call ${escapeHtml(t.phone)}">${iconSvg('phone', 12)}${escapeHtml(t.phone)}</a>` : ''}${t.email ? `<a href="mailto:${escapeHtml(t.email)}" title="Email ${escapeHtml(t.email)}">${iconSvg('mail', 12)}${escapeHtml(t.email)}</a>` : ''}</span>` : ''}</td>
         <td class="num">${t.staffId}</td>
         <td>${t.grade}</td>
         <td>${escapeHtml(t.dept)}</td>
         <td class="points num">${t.merit}</td>
         <td><span class="pill-status ${t.status}"><span class="dot"></span>${t.status}</span></td>
-        <td class="actionscol">${admin ? `<div class="row-actions">
+        <td class="actionscol"><div class="row-actions">
+            <button class="btn btn-ghost btn-sm xl-btn" title="Download Excel scorecard" aria-label="Download Excel scorecard for ${escapeHtml(t.name)}" data-xl-talent="${escapeHtml(t.id)}">${iconSvg('download', 16)}</button>${admin ? `
             <button class="btn btn-ghost btn-sm" title="Edit participant" data-edit-talent="${escapeHtml(t.id)}">✏️</button>
-            <button class="btn btn-ghost btn-sm" title="Remove participant" data-remove-talent="${escapeHtml(t.id)}">🗑️</button>
-          </div>` : ''}</td>
+            <button class="btn btn-ghost btn-sm" title="Remove participant" data-remove-talent="${escapeHtml(t.id)}">🗑️</button>` : ''}
+          </div></td>
       </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px;">No talents match these filters.</td></tr>`;
     document.getElementById('resultCount').textContent = `Showing ${rows.length} of ${talents.length} tracker rows`;
 
@@ -2192,64 +2790,6 @@
     if(/[",\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
     return s;
   }
-  async function exportDirectoryToExcel(){
-    if(!filtersBuilt) buildDirectoryFilters();
-    renderDirectory(); // make sure lastDirectoryRows matches the current filters
-    const rows = lastDirectoryRows;
-    const sortedPrograms = programs.slice().sort((a,b)=>(a.order||0)-(b.order||0));
-    const header = ['No','Group','Name','Staff ID','Grade','Department',
-      ...sortedPrograms.map(p=>p.label), 'Total Points','Status'];
-    const lines = [header.map(csvEscape).join(',')];
-    rows.forEach(t=>{
-      const row = [
-        t.no, groupLabel(t.group), t.name, t.staffId, t.grade, t.dept,
-        ...sortedPrograms.map(p=>{
-          const m = t.marks && t.marks[p.id];
-          return (m === undefined || m === null || m === '') ? '' : m;
-        }),
-        t.merit, t.status
-      ];
-      lines.push(row.map(csvEscape).join(','));
-    });
-    // Prefix a UTF-8 BOM so Excel renders non-ASCII characters correctly.
-    const csvContent = '﻿' + lines.join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const stamp = new Date().toISOString().slice(0,10);
-    const filename = `genco-talent-merit-${currentYear}-${stamp}.csv`;
-    const doneToast = () => showToast(`Exported ${rows.length} talent${rows.length===1?'':'s'} for Cycle ${currentYear}.`);
-
-    // Inside the Claude artifact sandbox, a plain <a download> link is
-    // blocked silently — the sandbox has no filesystem access of its own.
-    // Use the platform's downloads capability there instead. On a normal
-    // deployment (e.g. GitHub Pages) window.claude isn't present, so fall
-    // through to the ordinary blob-download link.
-    if(typeof window.claude !== 'undefined' && window.claude.use){
-      try{
-        const downloads = await window.claude.use('downloads');
-        if(downloads){
-          await downloads.save({ filename, data: blob });
-          doneToast();
-          return;
-        }
-      }catch(e){
-        if(e && e.code === 'declined') return; // viewer said no — nothing else to do
-        console.warn('downloads.save failed', e);
-        showToast('Export failed. Please try again.', true);
-        return;
-      }
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    doneToast();
-  }
-  document.getElementById('exportDirectoryBtn').addEventListener('click', exportDirectoryToExcel);
 
   document.querySelectorAll('th.sortable').forEach(th=>{
     th.addEventListener('click', ()=>{
@@ -2381,9 +2921,12 @@
   }
   function placeTip(x, y){
     tipEl.hidden = false;
+    // the Text size setting zooms the page: convert screen px to page px
+    const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    x /= z; y /= z;
     const w = tipEl.offsetWidth, h = tipEl.offsetHeight, pad = 14;
     let left = x + pad, top = y - h - pad;
-    if(left + w > window.innerWidth - 8) left = x - w - pad;
+    if(left + w > window.innerWidth / z - 8) left = x - w - pad;
     if(left < 8) left = 8;
     if(top < 8) top = y + pad;
     tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
@@ -2772,7 +3315,7 @@
     // docked: stays open until closed by hand; overlay on phones: step aside so the page is visible
     if(!dockMQ.matches) closeDrawer(false);
   }));
-  openDrawer(false);
+  if(!window.appSettings || window.appSettings.menuOpen !== false) openDrawer(false);
 
   /* ---------- overview wiring ---------- */
   let resizeTimer = null, lastW = window.innerWidth;
@@ -2813,6 +3356,727 @@
     document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && !menu.hidden){ menu.hidden = true; btn.setAttribute('aria-expanded','false'); btn.focus(); } });
   })();
 
+
+  /* ============================================================
+     EXCEL EXPORT (.xlsx) — all talents, one group, or one person.
+     A small built-in .xlsx writer (no external library), so the
+     download works the same on GitHub Pages and inside Claude.
+  ============================================================ */
+  const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const XL = (function(){
+    const enc = new TextEncoder();
+    const CRC = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); t[n] = c>>>0; } return t; })();
+    function crc32(b){ let c = 0xFFFFFFFF; for(let i=0;i<b.length;i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c>>>8); return (c ^ 0xFFFFFFFF)>>>0; }
+    function zip(files){
+      const parts = [], central = []; let offset = 0;
+      const d = new Date();
+      const dosTime = (d.getHours()<<11) | (d.getMinutes()<<5) | (d.getSeconds()>>1);
+      const dosDate = ((d.getFullYear()-1980)<<9) | ((d.getMonth()+1)<<5) | d.getDate();
+      files.forEach(f=>{
+        const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+        const lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+        lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+        lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+        parts.push(new Uint8Array(lh.buffer), name, data);
+        const ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+        ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+        ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+        ch.setUint32(42, offset, true);
+        central.push(new Uint8Array(ch.buffer), name);
+        offset += 30 + name.length + data.length;
+      });
+      const cdSize = central.reduce((s,c)=> s + c.length, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+      end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: XLSX_MIME });
+    }
+    const esc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    function colName(i){ let s = ''; i++; while(i > 0){ const m = (i-1) % 26; s = String.fromCharCode(65+m) + s; i = Math.floor((i-1)/26); } return s; }
+    const ref = (c, r) => colName(c) + (r+1);
+
+    // ---- styles: [font, fill, border, numFmt, align] ----
+    const FONTS = [
+      '<font><sz val="11"/><color rgb="FF1F2A44"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="11"/><color rgb="FF1F2A44"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="16"/><color rgb="FF0B1F4D"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><i/><sz val="10"/><color rgb="FF5D6882"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="11"/><color rgb="FF0E6B48"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="11"/><color rgb="FF9F2129"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="11"/><color rgb="FF8A5300"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><b/><sz val="12"/><color rgb="FF0B1F4D"/><name val="Calibri"/><family val="2"/></font>',
+      '<font><sz val="10"/><color rgb="FF8792A8"/><name val="Calibri"/><family val="2"/></font>'
+    ];
+    const FILLS = ['none','gray125','FF0B1F4D','FFEAF1FB','FFE3F5EC','FFFBEAEA','FFFCF3E1','FFF3F5F9','FFD6E4F7'];
+    const S = {}; const XF = [];
+    function xf(key, font, fill, border, numFmt, align){ S[key] = XF.length; XF.push({ font, fill, border, numFmt, align }); }
+    const C = '<alignment horizontal="center" vertical="center"/>';
+    const CW = '<alignment horizontal="center" vertical="center" wrapText="1"/>';
+    const LV = '<alignment vertical="center"/>';
+    const LW = '<alignment vertical="center" wrapText="1"/>';
+    xf('def', 0,0,0,0,'');
+    xf('hdr', 2,2,1,0,CW);
+    xf('title', 3,0,0,0,'');
+    xf('sub', 4,0,0,0,'');
+    xf('txt', 0,0,1,0,LV);
+    xf('num', 0,0,1,0,C);
+    xf('tot', 1,3,1,0,C);
+    xf('pass', 5,4,1,0,C);
+    xf('fail', 6,5,1,0,C);
+    xf('dec', 0,0,1,164,C);
+    xf('pct', 0,0,1,9,C);
+    xf('key', 1,7,1,0,LV);
+    xf('cat', 1,8,1,0,LV);
+    xf('catC', 1,8,1,0,CW);
+    xf('max', 4,7,1,0,C);
+    xf('sec', 8,0,0,0,'');
+    xf('amber', 7,6,1,0,C);
+    xf('txtB', 1,0,1,0,LV);
+    xf('hdrL', 2,2,1,0,LW);
+    xf('small', 9,0,0,0,'');
+    xf('muted', 9,0,1,0,C);
+    xf('decB', 1,3,1,164,C);
+    xf('totL', 1,3,1,0,LV);
+    xf('pctB', 1,3,1,9,C);
+    xf('txtW', 0,0,1,0,LW);
+    xf('cred', 5,0,1,0,C);
+    function stylesXml(){
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + '<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>'
+        + `<fonts count="${FONTS.length}">${FONTS.join('')}</fonts>`
+        + `<fills count="${FILLS.length}">` + FILLS.map(f=> f==='none'||f==='gray125' ? `<fill><patternFill patternType="${f}"/></fill>` : `<fill><patternFill patternType="solid"><fgColor rgb="${f}"/><bgColor indexed="64"/></patternFill></fill>`).join('') + '</fills>'
+        + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+        + '<border><left style="thin"><color rgb="FFD5DCE8"/></left><right style="thin"><color rgb="FFD5DCE8"/></right><top style="thin"><color rgb="FFD5DCE8"/></top><bottom style="thin"><color rgb="FFD5DCE8"/></bottom><diagonal/></border></borders>'
+        + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        + `<cellXfs count="${XF.length}">` + XF.map(x=>`<xf numFmtId="${x.numFmt}" fontId="${x.font}" fillId="${x.fill}" borderId="${x.border}" xfId="0"${x.numFmt?' applyNumberFormat="1"':''}${x.font?' applyFont="1"':''}${x.fill?' applyFill="1"':''}${x.border?' applyBorder="1"':''}${x.align?' applyAlignment="1">'+x.align+'</xf>':'/>'}`).join('') + '</cellXfs>'
+        + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    }
+
+    /* Sheet builder: set(r, c, value, style) with 0-based rows/cols. */
+    function sheet(name, opts){
+      const rows = []; const sh = { name: name.replace(/[\[\]\:\*\?\/\\]/g,' ').slice(0,31), rows, merges:[], heights:{}, cols: opts && opts.cols || [], freeze: opts && opts.freeze || null, filter:null, tab: opts && opts.tab || null };
+      sh.set = (r, c, v, st)=>{ (rows[r] = rows[r] || [])[c] = { v, s: S[st || 'def'] }; return sh; };
+      sh.row = (r, c0, vals, st)=>{ vals.forEach((v, i)=> sh.set(r, c0 + i, v, Array.isArray(st) ? st[i] : st)); return sh; };
+      sh.merge = (r1, c1, r2, c2)=>{ sh.merges.push(ref(c1,r1) + ':' + ref(c2,r2)); return sh; };
+      sh.height = (r, h)=>{ sh.heights[r] = h; return sh; };
+      return sh;
+    }
+    function sheetXml(sh, selected){
+      let maxC = 0; sh.rows.forEach(r=>{ if(r) maxC = Math.max(maxC, r.length); });
+      const lastRef = ref(Math.max(0, maxC-1), Math.max(0, sh.rows.length-1));
+      let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+      x += '<sheetPr>' + (sh.tab ? `<tabColor rgb="${sh.tab}"/>` : '') + '<pageSetUpPr fitToPage="1"/></sheetPr>';
+      x += `<dimension ref="A1:${lastRef}"/>`;
+      x += `<sheetViews><sheetView workbookViewId="0" showGridLines="0"${selected ? ' tabSelected="1"' : ''}>`;
+      if(sh.freeze){
+        const fc = sh.freeze.col || 0, fr = sh.freeze.row || 0, tl = ref(fc, fr);
+        const pane = fc && fr ? 'bottomRight' : fr ? 'bottomLeft' : 'topRight';
+        x += `<pane${fc ? ` xSplit="${fc}"` : ''}${fr ? ` ySplit="${fr}"` : ''} topLeftCell="${tl}" activePane="${pane}" state="frozen"/><selection pane="${pane}" activeCell="${tl}" sqref="${tl}"/>`;
+      }
+      x += '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+      if(sh.cols.length) x += '<cols>' + sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+      x += '<sheetData>';
+      sh.rows.forEach((r, ri)=>{
+        if(!r) return;
+        const h = sh.heights[ri];
+        x += `<row r="${ri+1}"${h ? ` ht="${h}" customHeight="1"` : ''}>`;
+        r.forEach((cell, ci)=>{
+          if(!cell) return;
+          const a = ref(ci, ri), s = cell.s ? ` s="${cell.s}"` : '';
+          const v = cell.v;
+          if(v === null || v === undefined || v === '') x += `<c r="${a}"${s}/>`;
+          else if(typeof v === 'number' && isFinite(v)) x += `<c r="${a}"${s}><v>${v}</v></c>`;
+          else x += `<c r="${a}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+        });
+        x += '</row>';
+      });
+      x += '</sheetData>';
+      if(sh.filter) x += `<autoFilter ref="${sh.filter}"/>`;
+      if(sh.merges.length) x += `<mergeCells count="${sh.merges.length}">` + sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('') + '</mergeCells>';
+      x += '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+      return x;
+    }
+    function book(sheets, meta){
+      const files = [];
+      files.push({ name:'[Content_Types].xml', text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        + sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
+        + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>' });
+      files.push({ name:'_rels/.rels', text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>' });
+      const iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+      files.push({ name:'docProps/core.xml', text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(meta.title)}</dc:title><dc:creator>${esc(meta.author)}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${iso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${iso}</dcterms:modified></cp:coreProperties>` });
+      files.push({ name:'docProps/app.xml', text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Genco Talent Merit Point System</Application></Properties>' });
+      const defined = sheets.map((s,i)=> s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${s.name.replace(/'/g,"''")}'!${s.filter.split(':').map(p=>p.replace(/([A-Z]+)(\d+)/,'$$$1$$$2')).join(':')}</definedName>` : '').join('');
+      files.push({ name:'xl/workbook.xml', text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+        + sheets.map((s,i)=>`<sheet name="${esc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('') + '</sheets>'
+        + (defined ? `<definedNames>${defined}</definedNames>` : '') + '</workbook>' });
+      files.push({ name:'xl/_rels/workbook.xml.rels', text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')
+        + `<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` });
+      files.push({ name:'xl/styles.xml', text: stylesXml() });
+      sheets.forEach((s,i)=> files.push({ name:`xl/worksheets/sheet${i+1}.xml`, text: sheetXml(s, i===0) }));
+      return zip(files);
+    }
+    return { sheet, book, ref, colName };
+  })();
+
+  /* ---------- report data ---------- */
+  const PROGRAM_MARKS_RE = /\s*\(\s*\d+(?:\.\d+)?\s*marks?\s*\)\s*$/i;
+  function programShort(p){ return String(p.label || '').replace(PROGRAM_MARKS_RE, '').trim() || 'Program'; }
+  function programCategory(p){
+    if(p.category) return String(p.category);
+    const base = programShort(p); let m;
+    if((m = base.match(/^(.+?)\s*[–—-]\s*Session\s*\d+/i))) return m[1].trim();
+    if(/^KEx\s*\d+$/i.test(base)) return 'KEx';
+    if(/^High Impact\b/i.test(base)) return 'High Impact';
+    if(/trainer/i.test(base)) return 'Trainer';
+    return 'Roles & Others';
+  }
+  function markOf(t, p){
+    const v = t.marks && t.marks[p.id];
+    if(v === undefined || v === null || v === '') return null;
+    const n = Number(v); return isFinite(n) ? n : null;
+  }
+  function buildExportModel(){
+    const sortedP = programs.slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({ ...p, cat: programCategory(p), short: programShort(p) }));
+    const cats = [];
+    sortedP.forEach(p=>{ let c = cats.find(c=>c.name === p.cat); if(!c){ c = { name:p.cat, progs:[] }; cats.push(c); } c.progs.push(p); });
+    cats.forEach(c=>{ c.max = c.progs.reduce((s,p)=> s + (p.points != null ? Number(p.points) || 0 : 0), 0); c.flex = c.progs.some(p=>p.points == null); });
+    const progs = cats.flatMap(c=>c.progs);
+    const maxTotal = progs.reduce((s,p)=> s + (p.points != null ? Number(p.points) || 0 : 0), 0);
+    const all = computeDerived().map(t=>{
+      const byCat = {}; let credited = 0;
+      cats.forEach(c=>{ byCat[c.name] = c.progs.reduce((s,p)=> s + (markOf(t,p) || 0), 0); });
+      progs.forEach(p=>{ if((markOf(t,p) || 0) > 0) credited++; });
+      return { ...t, byCat, credited };
+    });
+    const rankIn = (list)=>{
+      const s = list.slice().sort((a,b)=> b.merit - a.merit), m = new Map();
+      s.forEach((t,i)=>{ const prev = s[i-1]; m.set(t.id, prev && prev.merit === t.merit ? m.get(prev.id) : i+1); });
+      return m;
+    };
+    const cycleRank = rankIn(all);
+    const groupRank = new Map();
+    [1,2,3,4,null].forEach(g=>{ const mem = all.filter(t=> (t.group == null ? null : Number(t.group)) === g); rankIn(mem).forEach((v,k)=> groupRank.set(k, { rank:v, of:mem.length })); });
+    return { cats, progs, maxTotal, all, cycleRank, groupRank };
+  }
+  function nowStamp(){
+    const d = new Date();
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ', ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  const PASS = ()=> META.passThreshold, TARGET = ()=> META.recommendedMinimum;
+  const statusOf = m => m >= PASS() ? 'Pass' : 'Fail';
+  const targetOf = m => m >= TARGET() ? 'Met' : 'Not met';
+  const avg = (a)=> a.length ? Math.round(a.reduce((s,x)=>s+x,0) / a.length * 10) / 10 : 0;
+  const pct = (n, d)=> d ? n / d : 0;
+  const byName = (a,b)=> String(a.name).localeCompare(String(b.name));
+
+  /* ---------- workbook: all talents or one group ---------- */
+  function buildGroupWorkbook(model, members, scopeLabel, showGroups){
+    const { cats, progs, maxTotal } = model;
+    const who = currentUser ? (currentUser.displayName || currentUser.username) : '—';
+    const head = `Cycle ${currentYear} · ${scopeLabel} · Generated ${nowStamp()} by ${who}`;
+    const sorted = members.slice().sort((a,b)=> (a.no||0) - (b.no||0));
+    const sheets = [];
+
+    // 1) Summary
+    const sm = XL.sheet('Summary', { cols:[34,14,14,14,14,14,14,14,14], tab:'FF0B1F4D' });
+    let r = 0;
+    sm.set(r,0,`Genco Talent Merit Point — Cycle ${currentYear}`,'title').height(r,26); r++;
+    sm.set(r,0,head,'sub'); r += 2;
+    sm.set(r,0,'Key figures','sec'); r++;
+    const merits = sorted.map(t=>t.merit);
+    const nPass = sorted.filter(t=>t.merit >= PASS()).length, nTarget = sorted.filter(t=>t.merit >= TARGET()).length;
+    const flexN = progs.filter(p=>p.points == null).length;
+    const kv = [
+      ['Talents in this report', sorted.length, 'num'],
+      ['Programs on file', progs.length, 'num', flexN ? `${flexN} with flexible points` : ''],
+      ['Maximum available points', maxTotal, 'num', flexN ? 'Excludes flexible-points programs' : ''],
+      ['Average points', avg(merits), 'dec'],
+      ['Highest points', merits.length ? Math.max(...merits) : 0, 'num'],
+      ['Lowest points', merits.length ? Math.min(...merits) : 0, 'num'],
+      [`Meeting pass mark (≥ ${PASS()} pts)`, nPass, 'num', pct(nPass, sorted.length), 'pct'],
+      [`Meeting target (≥ ${TARGET()} pts)`, nTarget, 'num', pct(nTarget, sorted.length), 'pct'],
+      ['Talents with no points yet', sorted.filter(t=>t.merit === 0).length, 'num']
+    ];
+    kv.forEach(k=>{
+      sm.set(r,0,k[0],'key').set(r,1,k[1],k[2]);
+      if(k[3] !== undefined && k[3] !== '') sm.set(r,2,k[3], k[4] || 'small');
+      r++;
+    });
+    r++;
+    if(showGroups){
+      sm.set(r,0,'By group','sec'); r++;
+      sm.row(r,0,['Group','Talents','Avg points','Highest',`Pass (≥ ${PASS()})`,'Pass %',`Target (≥ ${TARGET()})`,'Target %'],'hdr').height(r,30); r++;
+      [1,2,3,4,null].forEach(g=>{
+        const mem = sorted.filter(t=> (t.group == null ? null : Number(t.group)) === g);
+        if(!mem.length && g === null) return;
+        const p = mem.filter(t=>t.merit >= PASS()).length, tg = mem.filter(t=>t.merit >= TARGET()).length;
+        sm.row(r,0,[groupLabel(g), mem.length, avg(mem.map(t=>t.merit)), mem.length ? Math.max(...mem.map(t=>t.merit)) : 0, p, pct(p,mem.length), tg, pct(tg,mem.length)],
+          ['txtB','num','dec','num','num','pct','num','pct']); r++;
+      });
+      r++;
+    }
+    sm.set(r,0,'By program category','sec'); r++;
+    sm.row(r,0,['Category','Programs','Max points','Talents credited','Points awarded','Avg per talent'],'hdr').height(r,30); r++;
+    cats.forEach(c=>{
+      const credited = sorted.filter(t=> (t.byCat[c.name] || 0) > 0).length;
+      const awarded = sorted.reduce((s,t)=> s + (t.byCat[c.name] || 0), 0);
+      sm.row(r,0,[c.name, c.progs.length, c.flex && !c.max ? 'Flexible' : c.max, credited, awarded, avg(sorted.map(t=>t.byCat[c.name] || 0))],
+        ['txtB','num','num','num','num','dec']); r++;
+    });
+    r++;
+    sm.set(r,0,'By department','sec'); r++;
+    sm.row(r,0,['Department','Talents','Avg points',`Pass (≥ ${PASS()})`,'Pass %'],'hdr').height(r,30); r++;
+    const depts = [...new Set(sorted.map(t=>t.dept || '—'))].sort();
+    depts.forEach(d=>{
+      const mem = sorted.filter(t=>(t.dept || '—') === d), p = mem.filter(t=>t.merit >= PASS()).length;
+      sm.row(r,0,[d, mem.length, avg(mem.map(t=>t.merit)), p, pct(p, mem.length)],['txtB','num','dec','num','pct']); r++;
+    });
+    r++;
+    sm.set(r,0,'Top 10 by merit points','sec'); r++;
+    sm.row(r,0,['Name','Staff ID','Group','Grade','Points','Status','Rank'],'hdr').height(r,30); r++;
+    sorted.slice().sort((a,b)=> b.merit - a.merit || byName(a,b)).slice(0,10).forEach(t=>{
+      sm.row(r,0,[t.name, String(t.staffId), groupLabel(t.group), t.grade || '', t.merit, statusOf(t.merit), model.cycleRank.get(t.id)],
+        ['txtB','num','num','num','tot', t.merit >= PASS() ? 'pass' : 'fail','num']); r++;
+    });
+    r++;
+    sm.set(r,0,`Pass mark ≥ ${PASS()} points · Recommended target ≥ ${TARGET()} points · Ranks are within Cycle ${currentYear} (equal points share a rank).`,'small');
+    sheets.push(sm);
+
+    // 2) Participants — one row per talent with category subtotals
+    const pCols = ['No','Staff ID','Name','Group','Grade','Department','Phone','Email', ...cats.map(c=>c.name), 'Programs credited','Total points','% of max','Status',`Target (≥ ${TARGET()})`,'Pts to pass','Pts to target','Rank (cycle)','Rank (group)'];
+    const ps = XL.sheet('Participants', { cols:[6,12,34,10,8,40,16,32, ...cats.map(()=>12), 11,11,9,9,11,9,10,10,10], freeze:{ col:3, row:4 }, tab:'FF1F5FD1' });
+    ps.set(0,0,`Participants — Cycle ${currentYear}`,'title').height(0,26);
+    ps.set(1,0,head + ' · Category columns are the sum of points earned in that category.','sub');
+    ps.row(3,0,pCols,'hdr').height(3,44);
+    sorted.forEach((t,i)=>{
+      const rr = 4 + i, gr = model.groupRank.get(t.id) || { rank:'', of:'' };
+      ps.row(rr,0,[t.no, String(t.staffId), t.name, groupLabel(t.group), t.grade || '', t.dept || '', t.phone || '', t.email || '',
+        ...cats.map(c=> t.byCat[c.name] || 0), t.credited, t.merit, maxTotal ? Math.min(1, t.merit / maxTotal) : 0,
+        statusOf(t.merit), targetOf(t.merit), Math.max(0, PASS() - t.merit), Math.max(0, TARGET() - t.merit),
+        model.cycleRank.get(t.id), gr.rank],
+        ['num','num','txt','num','num','txt','txt','txt', ...cats.map(()=> 'num'), 'num','tot','pct',
+         t.merit >= PASS() ? 'pass' : 'fail', t.merit >= TARGET() ? 'pass' : 'amber','num','num','num','num']);
+    });
+    ps.filter = 'A4:' + XL.ref(pCols.length-1, 3 + sorted.length);
+    sheets.push(ps);
+
+    // 3) Merit Breakdown — every program as a column
+    const L = 6, firstP = L, lastP = L + progs.length - 1, totC = lastP + 1, stC = totC + 1;
+    const mb = XL.sheet('Merit Breakdown', { cols:[6,12,34,10,8,38, ...progs.map(()=>12), 11, 9], freeze:{ col:3, row:6 }, tab:'FF12805A' });
+    mb.set(0,0,`Merit point breakdown — Cycle ${currentYear}`,'title').height(0,26);
+    mb.set(1,0,head + ' · Blank = no mark entered.','sub');
+    ['No','Staff ID','Name','Group','Grade','Department'].forEach((h,i)=>{ mb.set(3,i,h,'hdr').set(4,i,'','hdr').set(5,i,'','hdr').merge(3,i,5,i); });
+    let c0 = firstP;
+    cats.forEach(c=>{
+      mb.set(3,c0,c.name,'catC');
+      for(let k=1;k<c.progs.length;k++) mb.set(3,c0+k,'','catC');
+      if(c.progs.length > 1) mb.merge(3,c0,3,c0+c.progs.length-1);
+      c.progs.forEach((p,k)=>{
+        mb.set(4,c0+k,p.short,'hdr');
+        mb.set(5,c0+k, p.points != null ? 'Max ' + p.points : 'Flexible','max');
+      });
+      c0 += c.progs.length;
+    });
+    mb.set(3,totC,'Total points','hdr').set(4,totC,'','hdr').set(5,totC, maxTotal ? 'of ' + maxTotal : '','max').merge(3,totC,4,totC);
+    mb.set(3,stC,'Status','hdr').set(4,stC,'','hdr').set(5,stC,'','hdr').merge(3,stC,5,stC);
+    mb.height(3,22).height(4,62).height(5,18);
+    sorted.forEach((t,i)=>{
+      const rr = 6 + i;
+      mb.row(rr,0,[t.no, String(t.staffId), t.name, groupLabel(t.group), t.grade || '', t.dept || ''],['num','num','txt','num','num','txt']);
+      progs.forEach((p,k)=>{ const v = markOf(t,p); mb.set(rr, firstP + k, v, v ? 'num' : 'muted'); });
+      mb.set(rr,totC,t.merit,'tot').set(rr,stC,statusOf(t.merit), t.merit >= PASS() ? 'pass' : 'fail');
+    });
+    let fr = 6 + sorted.length + 1;
+    mb.set(fr,2,'Talents credited (> 0)','totL'); progs.forEach((p,k)=> mb.set(fr, firstP+k, sorted.filter(t=>(markOf(t,p)||0) > 0).length, 'tot'));
+    mb.set(fr,totC, sorted.filter(t=>t.merit > 0).length,'tot'); fr++;
+    mb.set(fr,2,'Points awarded','totL'); progs.forEach((p,k)=> mb.set(fr, firstP+k, sorted.reduce((s,t)=> s + (markOf(t,p)||0), 0), 'tot'));
+    mb.set(fr,totC, sorted.reduce((s,t)=> s + t.merit, 0),'tot'); fr++;
+    mb.set(fr,2,'Average per talent','totL'); progs.forEach((p,k)=> mb.set(fr, firstP+k, avg(sorted.map(t=> markOf(t,p) || 0)), 'decB'));
+    mb.set(fr,totC, avg(sorted.map(t=>t.merit)),'decB');
+    mb.filter = 'A6:' + XL.ref(stC, 5 + sorted.length);
+    sheets.push(mb);
+
+    // 4) Activity Log — one row per talent per credited program (pivot-friendly)
+    const al = XL.sheet('Activity Log', { cols:[6,12,34,10,8,38,22,40,10,10], freeze:{ col:0, row:4 }, tab:'FFD98A00' });
+    al.set(0,0,`Activity log — Cycle ${currentYear}`,'title').height(0,26);
+    al.set(1,0,head + ' · One row for every program a talent has marks for.','sub');
+    al.row(3,0,['No','Staff ID','Name','Group','Grade','Department','Category','Program','Max points','Points earned'],'hdr').height(3,30);
+    let ar = 4;
+    sorted.forEach(t=> progs.forEach(p=>{
+      const v = markOf(t,p); if(v === null) return;
+      al.row(ar,0,[t.no, String(t.staffId), t.name, groupLabel(t.group), t.grade || '', t.dept || '', p.cat, p.short, p.points != null ? p.points : 'Flexible', v],
+        ['num','num','txt','num','num','txt','txt','txt','num', v > 0 ? 'tot' : 'num']); ar++;
+    }));
+    if(ar === 4){ al.set(4,0,'No marks have been entered yet for these talents.','small'); }
+    else al.filter = 'A4:J' + ar;
+    sheets.push(al);
+
+    // 5) Programs
+    const pg = XL.sheet('Programs', { cols:[6,22,44,11,12,11,13,14], freeze:{ col:0, row:4 }, tab:'FF8E8E93' });
+    pg.set(0,0,`Programs — Cycle ${currentYear}`,'title').height(0,26);
+    pg.set(1,0,head,'sub');
+    pg.row(3,0,['No','Category','Program','Max points','Talents credited','% of talents','Points awarded','Avg per credited'],'hdr').height(3,30);
+    progs.forEach((p,i)=>{
+      const cr = sorted.filter(t=>(markOf(t,p)||0) > 0), aw = cr.reduce((s,t)=> s + markOf(t,p), 0);
+      pg.row(4+i,0,[i+1, p.cat, p.short, p.points != null ? p.points : 'Flexible', cr.length, pct(cr.length, sorted.length), aw, cr.length ? Math.round(aw/cr.length*10)/10 : 0],
+        ['num','txt','txt','num','num','pct','num','dec']);
+    });
+    const pr = 4 + progs.length;
+    pg.row(pr,0,['','Total','', maxTotal, '', '', sorted.reduce((s,t)=> s + t.merit, 0), ''],['totL','totL','totL','tot','tot','tot','tot','tot']);
+    pg.filter = 'A4:H' + (4 + progs.length);
+    sheets.push(pg);
+    return sheets;
+  }
+
+  /* ---------- workbook: one talent (scorecard) ---------- */
+  function buildIndividualWorkbook(model, t){
+    const { cats, progs, maxTotal, all } = model;
+    const who = currentUser ? (currentUser.displayName || currentUser.username) : '—';
+    const gr = model.groupRank.get(t.id) || { rank:'—', of:'—' };
+    const groupMates = all.filter(x=> (x.group == null ? null : Number(x.group)) === (t.group == null ? null : Number(t.group)));
+    const sheets = [];
+
+    const sc = XL.sheet('Scorecard', { cols:[26,44,12,14,14], tab:'FF0B1F4D' });
+    let r = 0;
+    sc.set(r,0,'Merit Point Scorecard','title').height(r,26); r++;
+    sc.set(r,0,`Cycle ${currentYear} · Generated ${nowStamp()} by ${who}`,'sub'); r += 2;
+    sc.set(r,0,'Participant','sec'); r++;
+    [['Name', t.name], ['Staff ID', String(t.staffId)], ['Group', groupLabel(t.group)], ['Grade', t.grade || '—'], ['Department', t.dept || '—'], ['Phone', t.phone || '—'], ['Email', t.email || '—']].forEach(kv=>{
+      sc.set(r,0,kv[0],'key').set(r,1,kv[1],'txtB'); r++;
+    });
+    r++;
+    sc.set(r,0,'Result','sec'); r++;
+    const res = [
+      ['Total merit points', t.merit, 'tot'],
+      ['Maximum available', maxTotal, 'num'],
+      ['% of maximum', maxTotal ? Math.min(1, t.merit/maxTotal) : 0, 'pct'],
+      ['Programs credited', `${t.credited} of ${progs.length}`, 'num'],
+      [`Pass mark (≥ ${PASS()} pts)`, statusOf(t.merit), t.merit >= PASS() ? 'pass' : 'fail'],
+      [`Recommended target (≥ ${TARGET()} pts)`, targetOf(t.merit), t.merit >= TARGET() ? 'pass' : 'amber'],
+      ['Points still needed to pass', Math.max(0, PASS() - t.merit), 'num'],
+      ['Points still needed for target', Math.max(0, TARGET() - t.merit), 'num'],
+      ['Rank in cycle', `${model.cycleRank.get(t.id)} of ${all.length}`, 'num'],
+      ['Rank in group', `${gr.rank} of ${gr.of}`, 'num']
+    ];
+    res.forEach(kv=>{ sc.set(r,0,kv[0],'key').set(r,1,kv[1],kv[2]); r++; });
+    r++;
+    sc.set(r,0,'Merit point breakdown','sec'); r++;
+    sc.row(r,0,['Category','Program','Max points','Points earned','Status'],'hdr').height(r,30); r++;
+    cats.forEach(c=>{
+      sc.set(r,0,c.name,'cat'); for(let k=1;k<5;k++) sc.set(r,k,'','cat'); sc.merge(r,0,r,4); r++;
+      let sum = 0;
+      c.progs.forEach(p=>{
+        const v = markOf(t,p); sum += v || 0;
+        sc.row(r,0,['', p.short, p.points != null ? p.points : 'Flexible', v, v > 0 ? 'Credited' : v === 0 ? 'Recorded 0' : 'Not yet'],
+          ['txt','txt','num', v > 0 ? 'tot' : 'muted', v > 0 ? 'cred' : 'muted']); r++;
+      });
+      sc.row(r,0,['', 'Subtotal — ' + c.name, c.flex && !c.max ? 'Flexible' : c.max, sum, ''],['totL','totL','tot','tot','tot']); r++;
+    });
+    sc.row(r,0,['TOTAL','', maxTotal, t.merit, statusOf(t.merit)],['totL','totL','tot','tot', t.merit >= PASS() ? 'pass' : 'fail']).height(r,20); r += 2;
+    sc.set(r,0,`Pass mark ≥ ${PASS()} points · Recommended target ≥ ${TARGET()} points. "Not yet" means no mark has been entered for that program.`,'small');
+    sheets.push(sc);
+
+    // Comparison by category
+    const cp = XL.sheet('Comparison', { cols:[28,14,14,14,14], tab:'FF1F5FD1' });
+    cp.set(0,0,`${t.name} vs group and cycle`,'title').height(0,26);
+    cp.set(1,0,`Average points per category · ${groupLabel(t.group)} has ${groupMates.length} talents · Cycle ${currentYear} has ${all.length}`,'sub');
+    cp.row(3,0,['Category','This talent', groupLabel(t.group) + ' avg','Cycle avg','Max points'],'hdr').height(3,30);
+    cats.forEach((c,i)=>{
+      cp.row(4+i,0,[c.name, t.byCat[c.name] || 0, avg(groupMates.map(x=>x.byCat[c.name] || 0)), avg(all.map(x=>x.byCat[c.name] || 0)), c.flex && !c.max ? 'Flexible' : c.max],
+        ['txtB','tot','dec','dec','num']);
+    });
+    const cr = 4 + cats.length;
+    cp.row(cr,0,['Total', t.merit, avg(groupMates.map(x=>x.merit)), avg(all.map(x=>x.merit)), maxTotal],['totL','tot','decB','decB','tot']);
+    sheets.push(cp);
+
+    // Activity log (credited only)
+    const al = XL.sheet('Activity Log', { cols:[22,44,11,12], freeze:{ col:0, row:4 }, tab:'FFD98A00' });
+    al.set(0,0,`Activity log — ${t.name}`,'title').height(0,26);
+    al.set(1,0,`Staff ID ${t.staffId} · Cycle ${currentYear} · Programs with a mark entered`,'sub');
+    al.row(3,0,['Category','Program','Max points','Points earned'],'hdr').height(3,30);
+    let ar = 4;
+    progs.forEach(p=>{ const v = markOf(t,p); if(v === null) return; al.row(ar,0,[p.cat, p.short, p.points != null ? p.points : 'Flexible', v],['txt','txt','num', v > 0 ? 'tot' : 'num']); ar++; });
+    if(ar === 4) al.set(4,0,'No marks have been entered yet for this talent.','small');
+    sheets.push(al);
+    return sheets;
+  }
+
+  /* ---------- download ---------- */
+  async function saveFile(blob, filename){
+    if(typeof window.claude !== 'undefined' && window.claude.use){
+      try{
+        const downloads = await window.claude.use('downloads');
+        if(downloads){ await downloads.save({ filename, data: blob }); return true; }
+      }catch(e){
+        if(e && e.code === 'declined') return false;
+        console.warn('downloads.save failed', e);
+        showToast('Export failed. Please try again.', true);
+        return false;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+    return true;
+  }
+  const slug = s => String(s).normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-').slice(0,40) || 'talent';
+  function exportSheetsFor(scope, groupVal, talentId){
+    const model = buildExportModel();
+    if(scope === 'individual'){
+      const t = model.all.find(x=>x.id === talentId);
+      if(!t) return null;
+      return { model, sheets: buildIndividualWorkbook(model, t), filename:`Genco-Merit-${currentYear}-${t.staffId}-${slug(t.name)}.xlsx`, count:1, label:t.name };
+    }
+    if(scope === 'group'){
+      const g = groupVal === 'none' ? null : Number(groupVal);
+      const mem = model.all.filter(t=> (t.group == null ? null : Number(t.group)) === g);
+      return { model, sheets: buildGroupWorkbook(model, mem, groupLabel(g) + ` (${mem.length} talents)`, false), filename:`Genco-Merit-${currentYear}-${g == null ? 'Unassigned' : 'Group-' + g}.xlsx`, count:mem.length, label:groupLabel(g) };
+    }
+    return { model, sheets: buildGroupWorkbook(model, model.all, `All talents (${model.all.length})`, true), filename:`Genco-Merit-${currentYear}-All-Talents.xlsx`, count:model.all.length, label:'All talents' };
+  }
+  async function downloadReport(scope, groupVal, talentId){
+    if(!talents.length){ showToast('No talents in this cycle yet.', true); return false; }
+    const out = exportSheetsFor(scope, groupVal, talentId);
+    if(!out){ showToast('Choose a talent first.', true); return false; }
+    if(!out.count){ showToast('That group has no talents yet.', true); return false; }
+    const blob = XL.book(out.sheets, { title:`Genco Talent Merit Point — Cycle ${currentYear}`, author: currentUser ? (currentUser.displayName || currentUser.username) : 'Genco Talent Merit Portal' });
+    const ok = await saveFile(blob, out.filename);
+    if(ok){
+      showToast(scope === 'individual' ? `Downloaded scorecard for ${out.label}.` : `Downloaded ${out.label} — ${out.count} talent${out.count===1?'':'s'}, Cycle ${currentYear}.`);
+    }
+    return ok;
+  }
+
+  /* ---------- export sheet (modal) ---------- */
+  const exp = { scope:'all', group:'1', talentId:null };
+  const expOv = document.getElementById('exportModalOverlay');
+  function openExportModal(preset){
+    if(preset){ Object.assign(exp, preset); }
+    else {
+      const gf = document.getElementById('groupFilter');
+      if(gf && gf.value && document.getElementById('panel-directory').classList.contains('active')){ exp.scope = 'group'; exp.group = gf.value; }
+    }
+    document.getElementById('exportSub').textContent = `Cycle ${currentYear} · detailed merit point breakdown`;
+    document.getElementById('exportTalentSearch').value = '';
+    renderExportModal();
+    expOv.hidden = false;
+    setTimeout(()=>{ const on = expOv.querySelector('#exportScope [aria-checked="true"]'); if(on) on.focus(); }, 40);
+  }
+  function closeExportModal(){ expOv.hidden = true; }
+  function renderExportModal(){
+    const derived = computeDerived();
+    expOv.querySelectorAll('#exportScope [role="radio"]').forEach(b=>{ const on = b.dataset.value === exp.scope; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    document.getElementById('exportGroupField').hidden = exp.scope !== 'group';
+    document.getElementById('exportIndField').hidden = exp.scope !== 'individual';
+    // groups with counts
+    const gsel = document.getElementById('exportGroup');
+    const gOpts = [1,2,3,4].map(g=>({ v:String(g), n:derived.filter(t=>Number(t.group) === g).length, l:'Group ' + g }));
+    const un = derived.filter(t=>t.group == null).length;
+    if(un) gOpts.push({ v:'none', n:un, l:'Unassigned' });
+    gsel.innerHTML = gOpts.map(o=>`<option value="${o.v}">${o.l} — ${o.n} talent${o.n===1?'':'s'}</option>`).join('');
+    if(!gOpts.some(o=>o.v === String(exp.group))) exp.group = '1';
+    gsel.value = String(exp.group);
+    if(exp.scope === 'individual') renderExportTalentList();
+    // summary
+    const sumEl = document.getElementById('exportSummary');
+    sumEl.replaceChildren();
+    let line, sheets;
+    if(exp.scope === 'individual'){
+      const t = derived.find(x=>x.id === exp.talentId);
+      line = t ? [`Scorecard for `, t.name, ` · ${t.merit} pts · ${statusOf(t.merit)}`] : ['Pick a talent from the list above.'];
+      sheets = ['Scorecard','Comparison','Activity Log'];
+    } else if(exp.scope === 'group'){
+      const o = gOpts.find(o=>o.v === String(exp.group));
+      line = [o ? `${o.n} talent${o.n===1?'':'s'} in ` : '', o ? o.l : '', ` · ${programs.length} programs`];
+      sheets = ['Summary','Participants','Merit Breakdown','Activity Log','Programs'];
+    } else {
+      line = [`${derived.length} talents · ${programs.length} programs · `, 'all groups'];
+      sheets = ['Summary','Participants','Merit Breakdown','Activity Log','Programs'];
+    }
+    const p = document.createElement('div');
+    line.forEach((part, i)=>{ if(i === 1){ const b = document.createElement('strong'); b.textContent = part; p.appendChild(b); } else p.appendChild(document.createTextNode(part)); });
+    const chips = document.createElement('div'); chips.className = 'exp-sheets';
+    sheets.forEach(s=>{ const c = document.createElement('span'); c.textContent = s; chips.appendChild(c); });
+    sumEl.append(p, chips);
+    document.getElementById('exportGoBtn').disabled = exp.scope === 'individual' && !derived.some(x=>x.id === exp.talentId);
+  }
+  function renderExportTalentList(){
+    const q = document.getElementById('exportTalentSearch').value.trim().toLowerCase();
+    const list = document.getElementById('exportTalentList');
+    const rows = computeDerived().filter(t=> !q || String(t.name).toLowerCase().includes(q) || String(t.staffId).includes(q) || String(t.dept||'').toLowerCase().includes(q) || String(t.email||'').toLowerCase().includes(q) || String(t.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'') || '\u0000')).sort(byName);
+    list.replaceChildren();
+    if(!rows.length){ const e = document.createElement('div'); e.className = 'exp-empty'; e.textContent = 'No talent matches that search.'; list.appendChild(e); return; }
+    rows.forEach(t=>{
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'exp-opt'; b.setAttribute('role','option'); b.dataset.id = t.id;
+      b.setAttribute('aria-selected', String(t.id === exp.talentId));
+      const av = document.createElement('span'); av.className = 'mini-av'; av.textContent = initials(t.name);
+      const tx = document.createElement('span'); tx.style.minWidth = '0';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = t.name;
+      const sb = document.createElement('span'); sb.className = 'sb'; sb.textContent = `${t.staffId} · ${groupLabel(t.group)} · ${t.grade || '—'}`;
+      tx.append(nm, sb);
+      const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = t.merit + ' pts';
+      b.append(av, tx, pt);
+      list.appendChild(b);
+    });
+  }
+  expOv.querySelectorAll('#exportScope [role="radio"]').forEach((b, i, arr)=>{
+    b.addEventListener('click', ()=>{ exp.scope = b.dataset.value; renderExportModal(); });
+    b.addEventListener('keydown', (e)=>{
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if(!d) return;
+      e.preventDefault(); const n = arr[(i + d + arr.length) % arr.length]; exp.scope = n.dataset.value; renderExportModal(); n.focus();
+    });
+  });
+  document.getElementById('exportGroup').addEventListener('change', (e)=>{ exp.group = e.target.value; renderExportModal(); });
+  document.getElementById('exportTalentSearch').addEventListener('input', renderExportTalentList);
+  document.getElementById('exportTalentList').addEventListener('click', (e)=>{
+    const b = e.target.closest('.exp-opt'); if(!b) return;
+    exp.talentId = b.dataset.id; renderExportModal();
+    const again = document.querySelector(`#exportTalentList .exp-opt[data-id="${CSS.escape(b.dataset.id)}"]`); if(again) again.focus();
+  });
+  document.getElementById('exportCloseX').addEventListener('click', closeExportModal);
+  document.getElementById('exportCancelBtn').addEventListener('click', closeExportModal);
+  expOv.addEventListener('click', (e)=>{ if(e.target === expOv) closeExportModal(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && !expOv.hidden) closeExportModal(); });
+  document.getElementById('exportGoBtn').addEventListener('click', async ()=>{
+    const btn = document.getElementById('exportGoBtn');
+    btn.disabled = true;
+    try{ const ok = await downloadReport(exp.scope, exp.group, exp.talentId); if(ok) closeExportModal(); }
+    finally{ btn.disabled = false; }
+  });
+  document.getElementById('exportDirectoryBtn').addEventListener('click', ()=> openExportModal());
+  document.getElementById('directoryBody').addEventListener('click', (e)=>{
+    const b = e.target.closest('[data-xl-talent]'); if(!b) return;
+    downloadReport('individual', null, b.dataset.xlTalent);
+  });
+  document.getElementById('markModalXlBtn').addEventListener('click', ()=>{ if(markModalStaffId) downloadReport('individual', null, markModalStaffId); });
+
+  /* ============================================================
+     SETTINGS (per device) — UI wiring. Values are applied to <html>
+     by the early script at the top of <body>.
+  ============================================================ */
+  const SIZE_STEPS = [
+    { key:'s', label:'Small', pct:92 },
+    { key:'m', label:'Default', pct:100 },
+    { key:'l', label:'Large', pct:110 },
+    { key:'xl', label:'Extra large', pct:122 }
+  ];
+  const ACCENT_NAMES = { blue:'Blue', indigo:'Indigo', teal:'Teal', green:'Green', orange:'Orange', pink:'Pink' };
+  function saveSettings(){
+    try{ localStorage.setItem(window.SETTINGS_KEY, JSON.stringify(appSettings)); }catch(e){ /* storage blocked: settings last for this visit only */ }
+  }
+  function updateSetting(key, value){
+    const before = appSettings[key];
+    appSettings[key] = value;
+    applyAppSettings(appSettings);
+    saveSettings();
+    syncSettingsUI();
+    // layout-affecting changes: redraw the charts at the new size
+    if(['textSize','font'].includes(key) && before !== value){
+      setTimeout(()=>{ if(typeof renderOverview === 'function' && currentUser && document.getElementById('panel-overview').classList.contains('active')) renderOverview(); }, 120);
+    }
+  }
+  function syncSettingsUI(){
+    document.querySelectorAll('#panel-settings [role="radiogroup"][data-setting]').forEach(g=>{
+      const cur = String(appSettings[g.dataset.setting]);
+      g.querySelectorAll('[role="radio"]').forEach(b=>{
+        const on = b.dataset.value === cur;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+    });
+    document.querySelectorAll('#panel-settings input[type="checkbox"][data-setting]').forEach(inp=>{
+      inp.checked = !!appSettings[inp.dataset.setting];
+    });
+    const idx = Math.max(0, SIZE_STEPS.findIndex(s=>s.key === appSettings.textSize));
+    const range = document.getElementById('sizeRange');
+    range.value = String(idx);
+    range.setAttribute('aria-valuetext', SIZE_STEPS[idx].label);
+    const pv = document.getElementById('sizePreview');
+    pv.replaceChildren();
+    const b = document.createElement('strong'); b.textContent = SIZE_STEPS[idx].label;
+    pv.append(b, document.createTextNode(' · ' + SIZE_STEPS[idx].pct + '%'));
+    document.getElementById('accentName').textContent = '· ' + (ACCENT_NAMES[appSettings.accent] || 'Blue');
+    const dc = document.getElementById('defaultCycleSelect');
+    if(dc) dc.value = String(appSettings.defaultCycle);
+  }
+  function loadFontPreviews(){
+    if(document.getElementById('gf-previews')) return;
+    const l = document.createElement('link');
+    l.id = 'gf-previews'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Nunito:wght@600&display=swap';
+    document.head.appendChild(l);
+  }
+  function renderSettingsInfo(){
+    loadFontPreviews();
+    const live = typeof usingDb !== 'undefined' && usingDb;
+    document.getElementById('setSyncVal').textContent = live ? 'Live sync' : 'Local only';
+    document.getElementById('setSyncNote').textContent = live
+      ? 'Marks are saved online and shared with every user.'
+      : 'Marks are saved in this browser only.';
+    const nT = (typeof talents !== 'undefined') ? talents.length : 0;
+    const nP = (typeof programs !== 'undefined') ? programs.length : 0;
+    document.getElementById('setCycleVal').textContent = 'Cycle ' + currentYear;
+    document.getElementById('setCycleNote').textContent = nT + ' talents · ' + nP + ' programs on file';
+    document.getElementById('setUserName').textContent = currentUser ? (currentUser.displayName || currentUser.username) : '—';
+    document.getElementById('setUserRole').textContent = currentUser ? (currentUser.role === 'admin' ? 'Admin — can edit everything' : 'Viewer — can look, cannot edit') : '—';
+  }
+  (function initSettingsUI(){
+    // radio groups (theme, accent, font) with arrow-key support
+    document.querySelectorAll('#panel-settings [role="radiogroup"][data-setting]').forEach(g=>{
+      const radios = Array.from(g.querySelectorAll('[role="radio"]'));
+      radios.forEach((b, i)=>{
+        b.addEventListener('click', ()=> updateSetting(g.dataset.setting, b.dataset.value));
+        b.addEventListener('keydown', (e)=>{
+          const d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0;
+          if(!d) return;
+          e.preventDefault();
+          const n = radios[(i + d + radios.length) % radios.length];
+          updateSetting(g.dataset.setting, n.dataset.value);
+          n.focus();
+        });
+      });
+    });
+    document.querySelectorAll('#panel-settings input[type="checkbox"][data-setting]').forEach(inp=>{
+      inp.addEventListener('change', ()=>{
+        updateSetting(inp.dataset.setting, inp.checked);
+        if(inp.dataset.setting === 'menuOpen') showToast(inp.checked ? 'The menu will open when the portal starts.' : 'The menu will stay closed when the portal starts.');
+      });
+    });
+    document.getElementById('sizeRange').addEventListener('input', (e)=>{
+      const step = SIZE_STEPS[parseInt(e.target.value, 10)] || SIZE_STEPS[1];
+      updateSetting('textSize', step.key);
+    });
+    const dc = document.getElementById('defaultCycleSelect');
+    dc.innerHTML = CYCLE_YEARS.map(y=>`<option value="${y}">Cycle ${y}</option>`).join('');
+    dc.addEventListener('change', ()=>{
+      updateSetting('defaultCycle', parseInt(dc.value, 10));
+      showToast('Cycle ' + dc.value + ' will open by default.');
+    });
+    document.getElementById('setResetBtn').addEventListener('click', ()=>{
+      Object.keys(appSettings).forEach(k=> delete appSettings[k]);
+      Object.assign(appSettings, window.SETTING_DEFAULTS);
+      applyAppSettings(appSettings);
+      saveSettings();
+      syncSettingsUI();
+      setTimeout(()=>{ if(currentUser && document.getElementById('panel-overview').classList.contains('active')) renderOverview(); }, 120);
+      showToast('Settings reset to default.');
+    });
+    document.getElementById('setExportBtn').addEventListener('click', ()=> openExportModal());
+    document.getElementById('settingsMenuBtn').addEventListener('click', ()=>{
+      document.getElementById('userMenu').hidden = true;
+      goTab('settings');
+    });
+    syncSettingsUI();
+  })();
+
   /* ============================================================
      RENDER ALL
   ============================================================ */
@@ -2825,6 +4089,7 @@
     filtersBuilt = false;
     renderDirectory();
     if(isAdminUser()) renderUsers(); else document.getElementById('usersBody').innerHTML = '';
+    if(document.getElementById('panel-settings').classList.contains('active')) renderSettingsInfo();
   }
 
   renderGuideline();
