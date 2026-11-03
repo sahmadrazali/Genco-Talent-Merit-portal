@@ -739,6 +739,16 @@
   .google-btn svg{ flex:none; }
   .field-hint{ margin:-6px 0 12px; font-size:12px; color:var(--text-muted); line-height:1.45; }
   .user-menu button.neutral{ color:var(--text); }
+
+  .import-modal{ max-width:560px; max-height:92vh; display:flex; flex-direction:column; }
+  .import-modal .exp-summary{ margin-top:0; }
+  .import-modal .exp-summary p{ margin:0 0 3px; }
+  .import-list{ list-style:none; margin:12px 0 10px; padding:0; max-height:240px; overflow:auto; border-radius:14px; border:1px solid var(--glass-edge); background:var(--group); min-height:0; }
+  .import-list:empty{ display:none; }
+  .import-list li{ font-size:12.5px; padding:7px 12px; border-top:1px solid var(--glass-edge); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .import-list li:first-child{ border-top:0; }
+  .import-check{ display:flex; gap:9px; align-items:flex-start; font-size:13px; font-weight:600; margin-top:6px; cursor:pointer; }
+  .import-check input{ width:18px; height:18px; accent-color:var(--accent); margin:1px 0 0; flex:none; }
 </style>
 
 <script>
@@ -1082,8 +1092,10 @@
         <h2>Talent directory</h2>
         <p>Every tracked talent, with live totals from the Mark Entry tab. Search, filter and sort to check an individual's standing.</p>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
         <button class="btn" id="exportDirectoryBtn"><span data-icon="arrowDown" data-size="16"></span>Export Excel</button>
+        <button class="btn admin-only" id="importContactsBtn" type="button" title="Import phone numbers and emails from an Excel or CSV file"><span data-icon="sheet" data-size="16"></span>Import phone &amp; email</button>
+        <input type="file" id="importContactsFile" accept=".xlsx,.csv" hidden>
         <button class="btn btn-primary admin-only" id="addParticipantBtn">+ Add participant</button>
       </div>
     </div>
@@ -1470,6 +1482,22 @@
     <div class="modal-actions">
       <button class="btn" id="pwCancelBtn" type="button">Cancel</button>
       <button class="btn btn-primary" id="pwSaveBtn" type="button">Change password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import phone & email -->
+<div class="modal-overlay" id="importModalOverlay" hidden>
+  <div class="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <h3 id="importTitle">Import phone &amp; email</h3>
+    <p class="modal-sub">Matched by Staff ID. Blank cells in the file never erase existing details.</p>
+    <div class="exp-summary" id="importSummary"></div>
+    <ul class="import-list" id="importChanges"></ul>
+    <p class="field-hint" id="importMissing" hidden></p>
+    <label class="import-check"><input type="checkbox" id="importAllCycles" checked> Also update the same staff in every other cycle (2025–2030)</label>
+    <div class="modal-actions">
+      <button class="btn" id="importCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="importGoBtn" type="button">Import</button>
     </div>
   </div>
 </div>
@@ -4076,6 +4104,247 @@
     });
     syncSettingsUI();
   })();
+
+
+  /* ============================================================
+     IMPORT PHONE + EMAIL (admins) — from an Excel (.xlsx) or CSV file.
+     Matches rows to talents by Staff ID. The file never leaves the
+     browser; only the matched phone/email values are saved.
+  ============================================================ */
+  const CONTACT = {
+    email: v => { const s = String(v == null ? '' : v).trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : ''; },
+    phone: v => {
+      if(v == null) return '';
+      let d = String(v).replace(/\.0+$/, '').replace(/\D/g, '');
+      if(!d) return '';
+      if(d.startsWith('60') && d.length >= 11) d = '0' + d.slice(2);          // +60 country code
+      if(!d.startsWith('0') && (d.length === 9 || d.length === 10)) d = '0' + d; // Excel dropped the leading 0
+      if(d.startsWith('011') && d.length === 11) return d.slice(0,3) + '-' + d.slice(3,7) + ' ' + d.slice(7);
+      if(d.startsWith('01') && d.length === 10) return d.slice(0,3) + '-' + d.slice(3,6) + ' ' + d.slice(6);
+      return d.length >= 7 && d.length <= 15 ? d : '';
+    },
+    staff: v => String(v == null ? '' : v).trim().replace(/\.0+$/, '')
+  };
+
+  /* ---- minimal .xlsx reader (zip + XML), skips very large sheets ---- */
+  async function inflateRaw(bytes){
+    const ds = new DecompressionStream('deflate-raw');
+    const out = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(out);
+  }
+  async function unzipEntries(buf, keep){
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let eocd = -1;
+    for(let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--){ if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+    if(eocd < 0) throw new Error('not-a-zip');
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const dec = new TextDecoder(), files = {};
+    for(let n = 0; n < count; n++){
+      if(dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+      const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      p += 46 + nlen + elen + clen;
+      if(!keep(name, usize)) continue;
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const raw = u8.subarray(start, start + csize);
+      files[name] = dec.decode(method === 0 ? raw : await inflateRaw(raw));
+    }
+    return files;
+  }
+  function colIndex(ref){ let n = 0; for(const ch of String(ref).replace(/\d+/g, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
+  async function readXlsxTables(buf){
+    const MAX = 3 * 1024 * 1024;   // big HR extracts are skipped; talent lists are small
+    const files = await unzipEntries(buf, (name, size)=> /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(name) && size <= MAX * 2 && (!/worksheets\//.test(name) || size <= MAX));
+    const P = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
+    const txt = el => Array.from(el.getElementsByTagName('t')).map(t=>t.textContent).join('');
+    const shared = Array.from(P(files['xl/sharedStrings.xml']).getElementsByTagName('si')).map(txt);
+    const rels = {};
+    Array.from(P(files['xl/_rels/workbook.xml.rels']).getElementsByTagName('Relationship')).forEach(r=>{ rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    const tables = [];
+    Array.from(P(files['xl/workbook.xml']).getElementsByTagName('sheet')).forEach(sh=>{
+      const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      let target = String(rels[rid] || '').replace(/^\/?xl\//, '').replace(/^\//, '');
+      const xml = files['xl/' + target];
+      if(!xml) return;
+      const rows = [];
+      Array.from(P(xml).getElementsByTagName('row')).forEach(row=>{
+        const arr = [];
+        Array.from(row.getElementsByTagName('c')).forEach(c=>{
+          const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+          let val = '';
+          if(t === 's') val = shared[parseInt(v ? v.textContent : '-1', 10)] || '';
+          else if(t === 'inlineStr') val = txt(c);
+          else val = v ? v.textContent : '';
+          arr[colIndex(c.getAttribute('r'))] = val;
+        });
+        rows.push(arr);
+      });
+      tables.push({ name: sh.getAttribute('name'), rows });
+    });
+    return tables;
+  }
+  function readCsvTable(text){
+    const rows = []; let row = [], cur = '', q = false;
+    text = text.replace(/^﻿/, '');
+    const delim = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    for(let i = 0; i < text.length; i++){
+      const ch = text[i];
+      if(q){ if(ch === '"'){ if(text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if(ch === '"') q = true;
+      else if(ch === delim){ row.push(cur); cur = ''; }
+      else if(ch === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if(ch !== '\r') cur += ch;
+    }
+    if(cur || row.length){ row.push(cur); rows.push(row); }
+    return [{ name:'CSV', rows }];
+  }
+  /* Find "Staff ID" + Email / Phone columns in each sheet, then collect values per staff ID.
+     Sheets with both columns are read first; within that, earlier sheets win. */
+  function extractContacts(tables){
+    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const found = [];
+    tables.forEach(tb=>{
+      for(let h = 0; h < Math.min(10, tb.rows.length); h++){
+        const hdr = (tb.rows[h] || []).map(norm);
+        const sid = hdr.findIndex(x=> /^(staff ?(id|no\.?|number)|no\.? ?pekerja|employee ?(id|no\.?)|pers\.? ?no\.?)$/.test(x));
+        const em = hdr.findIndex(x=> /e-?mail/.test(x));
+        const ph = hdr.findIndex(x=> /(phone|tel(efon)?\b|tel\.|h\/?p|mobile|no\.? ?tel)/.test(x));
+        if(sid > -1 && (em > -1 || ph > -1)){ found.push({ tb, h, sid, em, ph, both: em > -1 && ph > -1 }); break; }
+      }
+    });
+    found.sort((a,b)=> (b.both - a.both));
+    const map = new Map();
+    found.forEach(f=>{
+      f.tb.rows.slice(f.h + 1).forEach(r=>{
+        const id = CONTACT.staff(r[f.sid]);
+        if(!/^\d{4,}$/.test(id)) return;
+        const cur = map.get(id) || { email:'', phone:'' };
+        if(!cur.email && f.em > -1) cur.email = CONTACT.email(r[f.em]);
+        if(!cur.phone && f.ph > -1) cur.phone = CONTACT.phone(r[f.ph]);
+        if(cur.email || cur.phone) map.set(id, cur);
+      });
+    });
+    return { map, sheets: found.map(f=> f.tb.name) };
+  }
+
+  /* ---- read another cycle's talents once ---- */
+  function readCollectionOnce(name){
+    return new Promise((resolve, reject)=>{
+      let unsub = null, done = false;
+      const timer = setTimeout(()=>{ if(!done){ done = true; if(unsub) unsub(); resolve([]); } }, 12000);
+      unsub = db.collection(name).onSnapshot(snap=>{
+        if(done) return; done = true; clearTimeout(timer);
+        resolve(snap.docs.map(d=>({ id:d.id, ...d.data() })));
+        setTimeout(()=>{ if(typeof unsub === 'function') unsub(); }, 0);
+      }, err=>{ if(!done){ done = true; clearTimeout(timer); reject(err); } });
+    });
+  }
+  function contactPatch(t, map){
+    const c = map.get(String(t.staffId != null ? t.staffId : t.id)) || map.get(String(t.id));
+    if(!c) return null;
+    const p = {};
+    if(c.email && c.email !== (t.email || '')) p.email = c.email;
+    if(c.phone && c.phone !== (t.phone || '')) p.phone = c.phone;
+    return Object.keys(p).length ? p : null;
+  }
+  async function applyContacts(map, allCycles, onProgress){
+    const years = allCycles ? CYCLE_YEARS.slice() : [currentYear];
+    let changed = 0;
+    for(const y of years){
+      if(usingDb){
+        const list = y === currentYear ? talents : await readCollectionOnce('talents_' + y);
+        const jobs = list.map(t=>({ t, p: contactPatch(t, map) })).filter(j=>j.p);
+        for(let i = 0; i < jobs.length; i += 10){
+          await Promise.all(jobs.slice(i, i + 10).map(j=> db.collection('talents_' + y).doc(j.t.id).update(j.p)));
+          if(onProgress) onProgress(y, Math.min(i + 10, jobs.length), jobs.length);
+        }
+        if(y === currentYear) jobs.forEach(j=> Object.assign(j.t, j.p));
+        changed += jobs.length;
+      } else {
+        const key = 'meritPortal_' + y;
+        if(y === currentYear){
+          talents.forEach(t=>{ const p = contactPatch(t, map); if(p){ Object.assign(t, p); changed++; } });
+          saveLocal();
+        } else {
+          try{
+            const raw = localStorage.getItem(key); if(!raw) continue;
+            const parsed = JSON.parse(raw);
+            (parsed.talents || []).forEach(t=>{ const p = contactPatch(t, map); if(p){ Object.assign(t, p); changed++; } });
+            localStorage.setItem(key, JSON.stringify(parsed));
+          }catch(e){ /* skip unreadable cycle */ }
+        }
+      }
+    }
+    return changed;
+  }
+
+  /* ---- UI ---- */
+  let importState = null;
+  const impOv = document.getElementById('importModalOverlay');
+  function closeImport(){ impOv.hidden = true; importState = null; }
+  document.getElementById('importContactsBtn').addEventListener('click', ()=> document.getElementById('importContactsFile').click());
+  document.getElementById('importContactsFile').addEventListener('change', async (e)=>{
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(!file) return;
+    let tables;
+    try{
+      if(/\.csv$/i.test(file.name) || file.type === 'text/csv') tables = readCsvTable(await file.text());
+      else if(/\.xlsx$/i.test(file.name)) tables = await readXlsxTables(await file.arrayBuffer());
+      else { showToast('Choose an Excel (.xlsx) or CSV file.', true); return; }
+    }catch(err){ console.warn(err); showToast('Could not read that file. Save it as .xlsx or .csv and try again.', true); return; }
+    const { map, sheets } = extractContacts(tables);
+    if(!map.size){ showToast('No "Staff ID" column with Email or Phone was found in that file.', true); return; }
+    const derived = talents;
+    const matched = derived.filter(t=> map.has(String(t.staffId)) || map.has(String(t.id)));
+    const changes = derived.map(t=>({ t, p: contactPatch(t, map) })).filter(x=>x.p);
+    const known = new Set(derived.flatMap(t=>[String(t.staffId), String(t.id)]));
+    const extra = [...map.keys()].filter(k=> !known.has(k)).length;
+    const noContact = derived.filter(t=>{ const c = map.get(String(t.staffId)) || map.get(String(t.id)); return !c || !c.email || !c.phone; });
+    importState = { map };
+    const sum = document.getElementById('importSummary');
+    sum.replaceChildren();
+    const line = (strong, rest)=>{ const p = document.createElement('p'); const b = document.createElement('strong'); b.textContent = strong; p.append(b, document.createTextNode(rest)); sum.appendChild(p); };
+    line(file.name, ` · read from ${sheets.length} sheet${sheets.length===1?'':'s'} (${sheets.join(', ')})`);
+    line(`${matched.length} of ${derived.length}`, ' talents in Cycle ' + currentYear + ' found in the file');
+    line(`${changes.length}`, changes.length === 1 ? ' talent will get a new or updated phone/email' : ' talents will get a new or updated phone/email');
+    if(extra) line(`${extra}`, extra === 1 ? ' staff ID in the file is not in this cycle and will be ignored' : ' staff IDs in the file are not in this cycle and will be ignored');
+    const list = document.getElementById('importChanges');
+    list.replaceChildren();
+    changes.slice(0, 200).forEach(x=>{
+      const li = document.createElement('li');
+      const n = document.createElement('strong'); n.textContent = x.t.name;
+      li.append(n, document.createTextNode(' — ' + [x.p.phone, x.p.email].filter(Boolean).join(' · ')));
+      list.appendChild(li);
+    });
+    const miss = document.getElementById('importMissing');
+    miss.hidden = !noContact.length;
+    miss.textContent = noContact.length ? 'Still missing after import: ' + noContact.map(t=>{ const c = map.get(String(t.staffId)) || {}; return t.name + ' (' + [!c.phone && 'phone', !c.email && 'email'].filter(Boolean).join(', ') + ')'; }).join('; ') : '';
+    document.getElementById('importGoBtn').disabled = false;
+    document.getElementById('importGoBtn').textContent = 'Import';
+    impOv.hidden = false;
+  });
+  document.getElementById('importCancelBtn').addEventListener('click', closeImport);
+  impOv.addEventListener('click', (e)=>{ if(e.target === impOv) closeImport(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && !impOv.hidden) closeImport(); });
+  document.getElementById('importGoBtn').addEventListener('click', async ()=>{
+    if(!importState) return;
+    const btn = document.getElementById('importGoBtn');
+    btn.disabled = true; btn.textContent = 'Importing…';
+    try{
+      const n = await applyContacts(importState.map, document.getElementById('importAllCycles').checked, (y, i, total)=>{ btn.textContent = `Saving ${y}… ${i}/${total}`; });
+      showToast(n ? `Saved phone/email for ${n} talent record${n===1?'':'s'}.` : 'Everything was already up to date.');
+      if(n) logActivity(`Imported phone & email (${n} record${n===1?'':'s'})`);
+      closeImport();
+      renderAll();
+    }catch(err){
+      console.warn(err);
+      showToast(err && err.code === 'permission-denied' ? 'Only admins can import contacts.' : 'Import stopped part-way. Please try again.', true);
+      btn.disabled = false; btn.textContent = 'Import';
+    }
+  });
 
   /* ============================================================
      RENDER ALL
