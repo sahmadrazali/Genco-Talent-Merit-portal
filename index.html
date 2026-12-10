@@ -933,6 +933,9 @@
   .sv-sec-h span{ padding-bottom:8px; }
   .sv-pq-sec{ font-size:13px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin:26px 0 14px; padding-bottom:8px; border-bottom:1.5px solid var(--border); }
   .sv-pq-sec:first-child{ margin-top:0; }
+  .gl-in{ width:100%; height:36px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13.5px; }
+  .gl-pts{ width:80px; text-align:center; }
+  .gl-add{ padding:10px 2px 0; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
@@ -1351,20 +1354,27 @@
     <div class="section-head">
       <div>
         <h2>Point guideline</h2>
-        <p>Official point value per activity category, as defined by Talent Management for the 2026 GLG cycle.</p>
+        <p>Official point value per activity category, as defined by Talent Management. Attendance programs use these points to give GT talents their marks automatically.</p>
+      </div>
+      <div class="att-head-actions">
+        <button class="btn admin-only" id="glEditBtn" type="button">✏️ Edit guideline</button>
+        <button class="btn" id="glCancelBtn" type="button" hidden>Cancel</button>
+        <button class="btn btn-primary" id="glSaveBtn" type="button" hidden>Save guideline</button>
       </div>
     </div>
 
     <div class="grid-2" style="align-items:start;">
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Category</th><th class="points">Points</th></tr></thead>
+          <thead><tr><th>Category</th><th class="points">Points</th><th class="actionscol" id="glActHead" hidden></th></tr></thead>
           <tbody id="guidelineBody"></tbody>
         </table>
+        <div class="gl-add" id="glAddRow" hidden><button class="btn btn-sm btn-primary" id="glAddBtn" type="button">+ Add category</button></div>
       </div>
       <div class="card">
         <h3>Rules &amp; notes</h3>
         <ol class="notes-list" id="notesList" style="list-style:none;"></ol>
+        <textarea id="glNotesInput" class="sv-textarea" rows="8" hidden placeholder="One rule or note per line"></textarea>
       </div>
     </div>
   </section>
@@ -2050,9 +2060,14 @@
       <input type="text" id="attFacilitatorInput" maxlength="150" placeholder="Optional">
     </div>
     <div class="field">
-      <label for="attProgramSelect">Merit program (optional)</label>
+      <label for="attGuideSelect">Merit points (Point guideline)</label>
+      <select id="attGuideSelect"></select>
+      <p class="att-hint">GT talents who sign in get these points in Mark Entry automatically.</p>
+    </div>
+    <div class="field" id="attProgramField">
+      <label for="attProgramSelect">Mark Entry column</label>
       <select id="attProgramSelect"></select>
-      <p class="att-hint">Link a program to give GT talents who sign in their marks in one click.</p>
+      <p class="att-hint" id="attProgramHint"></p>
     </div>
     <label class="att-check"><input type="checkbox" id="attOpenInput" checked> Sign-in is open</label>
     <div class="modal-actions">
@@ -2167,7 +2182,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
   import {
     getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc,
-    onSnapshot, query, orderBy, limit, serverTimestamp
+    onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
   import {
     getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
@@ -2251,7 +2266,14 @@
       }
     };
 
-    window.__firebaseReady({ collection: wrapCollection, auth: authApi, serverTime: serverTimestamp });
+    // Attendance: record a GT talent's sign-in and their marks together (both or neither).
+    async function checkinWithMarks(eventId, checkinId, data, talentsColl, talentId, programId, points){
+      const b = writeBatch(firestore);
+      b.set(doc(firestore, 'att_events', eventId, 'checkins', checkinId), { ...data, at: serverTimestamp() });
+      b.update(doc(firestore, talentsColl, String(talentId)), { ['marks.' + programId]: points, attAward: eventId });
+      await b.commit();
+    }
+    window.__firebaseReady({ collection: wrapCollection, auth: authApi, serverTime: serverTimestamp, checkinWithMarks });
   }catch(err){
     console.warn('Firebase init failed', err);
     window.__firebaseFailed(err);
@@ -2899,7 +2921,7 @@
 
   async function onFirebaseUser(user){
     if(!user){
-      stopRoles(); stopYearSubscriptions(); stopAttendance(); stopSurveys();
+      stopRoles(); stopYearSubscriptions(); stopAttendance(); stopSurveys(); stopGuideline(); glDraft = null;
       currentUser = null; users = [];
       document.getElementById('userPill').hidden = true;
       document.getElementById('logoutBtn').hidden = true;
@@ -2927,7 +2949,7 @@
     if(!role.owner && user.displayName && !role.displayName) me.displayName = user.displayName;
     setCurrentUser(me);
     subscribeToYear(currentYear, { resetFirst: true });
-    startAttendance(); startSurveys();
+    startAttendance(); startSurveys(); startGuideline();
     stopRoles();
     if(me.role === 'admin'){
       unsubRoles = db.collection('roles').onSnapshot(snap=>{
@@ -3204,13 +3226,94 @@
   /* ============================================================
      RENDER: GUIDELINE (static reference)
   ============================================================ */
+  // Point guideline — starts from the built-in list; an admin can edit it and it is kept in Firestore (config/guideline).
+  var guideline = { categories: SEED.categories.map((c, i)=> ({ id: 'g' + (i + 1), label: c.label, points: c.points })), notes: SEED.notes.slice() };
+  var glDraft = null, glUnsub = null;
+  function guidelineTotal(list){ return (list || guideline.categories).reduce((s, c)=> s + (Number(c.points) || 0), 0); }
   function renderGuideline(){
-    document.getElementById('guidelineBody').innerHTML = SEED.categories.map(c=>`
-      <tr><td>${c.label}</td><td class="points num">${c.points}</td></tr>`).join('') +
-      `<tr><td><strong>Total available (unique categories)</strong></td><td class="points num"><strong>${META.guidelineCategoryPoints}</strong></td></tr>`;
-    document.getElementById('notesList').innerHTML = SEED.notes.map((n,i)=>`
-      <li><span class="n">${i+1}</span><span>${n}</span></li>`).join('');
+    const body = document.getElementById('guidelineBody');
+    const editing = !!glDraft;
+    ['glCancelBtn','glSaveBtn','glAddRow','glActHead','glNotesInput'].forEach(id=> document.getElementById(id).hidden = !editing);
+    document.getElementById('glEditBtn').hidden = editing || !isAdminUser();
+    document.getElementById('notesList').hidden = editing;
+    if(editing){
+      body.innerHTML = glDraft.categories.map((c, i)=> `
+        <tr data-gi="${i}">
+          <td><input class="gl-in" type="text" data-k="label" maxlength="160" value="${escapeHtml(c.label)}" placeholder="Activity category"></td>
+          <td class="points"><input class="gl-in gl-pts" type="number" min="0" max="100" step="1" data-k="points" value="${c.points == null ? '' : c.points}"></td>
+          <td class="actionscol"><div class="row-actions">
+            <button class="btn btn-ghost btn-sm" data-gact="up" title="Move up" ${i===0?'disabled':''}>↑</button>
+            <button class="btn btn-ghost btn-sm" data-gact="down" title="Move down" ${i===glDraft.categories.length-1?'disabled':''}>↓</button>
+            <button class="btn btn-ghost btn-sm" data-gact="del" title="Remove">🗑️</button>
+          </div></td>
+        </tr>`).join('') + `<tr><td><strong>Total available (unique categories)</strong></td><td class="points num"><strong id="glTotal">${guidelineTotal(glDraft.categories)}</strong></td><td></td></tr>`;
+      return;
+    }
+    body.innerHTML = guideline.categories.map(c=>`
+      <tr><td>${escapeHtml(c.label)}</td><td class="points num">${c.points == null ? '—' : c.points}</td></tr>`).join('') +
+      `<tr><td><strong>Total available (unique categories)</strong></td><td class="points num"><strong>${guidelineTotal()}</strong></td></tr>`;
+    document.getElementById('notesList').innerHTML = guideline.notes.map((n,i)=>`
+      <li><span class="n">${i+1}</span><span>${escapeHtml(n)}</span></li>`).join('');
   }
+  function startGuideline(){
+    stopGuideline();
+    if(!(usingDb && fbAuth)) return;
+    glUnsub = db.collection('config').onSnapshot(snap=>{
+      const d = snap.docs.find(x=> x.id === 'guideline');
+      const v = d ? d.data() : null;
+      if(v && Array.isArray(v.categories)){
+        guideline = { categories: v.categories.map((c, i)=> ({ id: c.id || ('g' + (i + 1)), label: String(c.label || ''), points: c.points == null ? null : Number(c.points) })),
+                      notes: Array.isArray(v.notes) ? v.notes.map(String) : [] };
+      }
+      if(!glDraft) renderGuideline();
+    }, err=> console.warn('guideline snapshot error', err));
+  }
+  function stopGuideline(){ if(glUnsub){ try{ glUnsub(); }catch(e){} glUnsub = null; } }
+  document.getElementById('glEditBtn').addEventListener('click', ()=>{
+    glDraft = JSON.parse(JSON.stringify(guideline));
+    renderGuideline();
+    document.getElementById('glNotesInput').value = glDraft.notes.join('\n');
+  });
+  document.getElementById('glCancelBtn').addEventListener('click', ()=>{ glDraft = null; renderGuideline(); });
+  document.getElementById('glAddBtn').addEventListener('click', ()=>{
+    if(!glDraft) return;
+    glDraft.categories.push({ id: 'g' + Date.now().toString(36), label: '', points: 1 });
+    renderGuideline();
+    const ins = document.querySelectorAll('#guidelineBody input[data-k="label"]'); const last = ins[ins.length - 1];
+    if(last){ last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
+  });
+  document.getElementById('guidelineBody').addEventListener('input', e=>{
+    if(!glDraft) return;
+    const tr = e.target.closest('tr[data-gi]'); if(!tr) return;
+    const c = glDraft.categories[Number(tr.dataset.gi)]; if(!c) return;
+    if(e.target.dataset.k === 'label') c.label = e.target.value;
+    else if(e.target.dataset.k === 'points'){ c.points = e.target.value === '' ? null : Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)); const t = document.getElementById('glTotal'); if(t) t.textContent = guidelineTotal(glDraft.categories); }
+  });
+  document.getElementById('guidelineBody').addEventListener('click', e=>{
+    const b = e.target.closest('button[data-gact]'); if(!b || !glDraft) return;
+    const i = Number(b.closest('tr[data-gi]').dataset.gi), list = glDraft.categories;
+    if(b.dataset.gact === 'up' && i > 0) [list[i-1], list[i]] = [list[i], list[i-1]];
+    else if(b.dataset.gact === 'down' && i < list.length - 1) [list[i+1], list[i]] = [list[i], list[i+1]];
+    else if(b.dataset.gact === 'del') list.splice(i, 1);
+    renderGuideline();
+  });
+  document.getElementById('glSaveBtn').addEventListener('click', async ()=>{
+    if(!glDraft) return;
+    const cats = glDraft.categories.map(c=> ({ id: c.id, label: String(c.label || '').trim().slice(0, 160), points: c.points == null ? null : Number(c.points) }));
+    const bad = cats.findIndex(c=> !c.label);
+    if(bad >= 0){ showToast(`Category ${bad + 1} has no name.`, true); return; }
+    const notes = document.getElementById('glNotesInput').value.split('\n').map(x=> x.trim()).filter(Boolean).slice(0, 40);
+    if(!(usingDb && fbAuth)){ showToast('The guideline can be edited on the live portal only.', true); return; }
+    const btn = document.getElementById('glSaveBtn'); btn.disabled = true;
+    try{
+      await db.collection('config').doc('guideline').set({ categories: cats, notes, updatedAt: Date.now(), updatedBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+      guideline = { categories: cats, notes };
+      glDraft = null; renderGuideline();
+      showToast('Point guideline saved.'); logActivity('Updated the point guideline');
+    }catch(e){
+      showToast(/permission/i.test((e && (e.code || e.message)) || '') ? 'The database refused — publish the new Firestore rules first.' : 'Could not save — try again.', true);
+    }finally{ btn.disabled = false; }
+  });
 
   /* ============================================================
      RENDER: MARK ENTRY (roster + pop-up)
@@ -5192,7 +5295,7 @@
       const t = attTalentFor(c);
       return `<tr>
         <td class="num">${i+1}</td>
-        <td>${escapeHtml(c.name || '')}${t ? `<span class="att-match">✓ Talent · ${escapeHtml(groupLabel(t.group))}</span>` : ''}</td>
+        <td>${escapeHtml(c.name || '')}${t ? `<span class="att-match">✓ Talent · ${escapeHtml(groupLabel(t.group))}${ev.programId && Number(ev.year) === Number(currentYear) && t.marks && Number(t.marks[ev.programId]) > 0 ? ` · ${Number(t.marks[ev.programId])} mark${Number(t.marks[ev.programId])===1?'':'s'} in Mark Entry` : ''}</span>` : ''}</td>
         <td>${c.category==='gt' ? '<span class="att-cat gt">GT</span>' : '<span class="att-cat luar">Outside</span>'}</td>
         <td class="num">${escapeHtml(c.idNo || '—')}</td>
         <td>${escapeHtml(c.org || '—')}</td>
@@ -5208,8 +5311,14 @@
     body.querySelectorAll('[data-att-rm]').forEach(b=> b.addEventListener('click', ()=>{
       const c = attCheckins.find(x=>x.id===b.dataset.attRm);
       if(!c) return;
-      openConfirm('Remove from list?', `Remove ${c.name || 'this person'} from the attendance list of “${ev.title}”?`, async ()=>{
-        try{ await db.collection(attCheckinsCol(ev.id)).doc(c.id).delete(); showToast('Removed from the list.'); }
+      const t = attTalentFor(c);
+      const hasMarks = !!(t && ev.programId && Number(ev.year) === Number(currentYear) && t.marks && Number(t.marks[ev.programId]) > 0);
+      openConfirm('Remove from list?', `Remove ${c.name || 'this person'} from the attendance list of “${ev.title}”?${hasMarks ? ' Their marks for this program are also taken out of Mark Entry.' : ''}`, async ()=>{
+        try{
+          await db.collection(attCheckinsCol(ev.id)).doc(c.id).delete();
+          if(hasMarks){ setMark(t.id, ev.programId, null); renderMarkEntry(); }
+          showToast(hasMarks ? 'Removed from the list, and the marks taken out.' : 'Removed from the list.');
+        }
         catch(e){ showToast('Could not remove — try again.', true); }
       });
     }));
@@ -5224,16 +5333,18 @@
       return;
     }
     const prog = programs.find(p=>p.id===ev.programId);
-    if(!prog){ box.innerHTML = 'The linked merit program has been removed. Edit this program to choose another.'; return; }
-    const pts = Number(prog.points);
+    if(!prog){ box.innerHTML = 'The Mark Entry column for this program has been removed. Edit this program to choose another.'; return; }
+    const pts = ev.award ? Number(ev.points) : Number(prog.points);
+    if(!(pts > 0)){ box.innerHTML = 'This program gives no merit points.'; return; }
     const matched = []; const seen = new Set();
     rows.forEach(c=>{ const t = attTalentFor(c); if(t && !seen.has(t.id)){ seen.add(t.id); matched.push(t); } });
     const todo = matched.filter(t=> Number(t.marks && t.marks[prog.id]) !== pts);
     const unknown = rows.filter(c=> c.category==='gt' && !attTalentFor(c)).length;
-    box.innerHTML = `Merit program: <b>${escapeHtml(prog.label)}</b> (${pts} mark${pts===1?'':'s'}).<br>`
+    box.innerHTML = (ev.award ? `<b>Automatic marks on:</b> GT talents get <b>${pts} mark${pts===1?'':'s'}</b>${ev.guideLabel ? ` (${escapeHtml(ev.guideLabel)})` : ''} in the Mark Entry column <b>${escapeHtml(prog.label)}</b> as soon as they sign in.<br>`
+                              : `Merit program: <b>${escapeHtml(prog.label)}</b> (${pts} mark${pts===1?'':'s'}).<br>`)
       + `${matched.length} GT talent${matched.length===1?'':'s'} matched by staff no.${todo.length < matched.length ? ` · ${matched.length - todo.length} already have the marks` : ''}.`
       + (unknown ? `<br>${unknown} GT sign-in${unknown===1?'':'s'} did not match any talent in cycle ${currentYear} — check the staff no.` : '')
-      + (todo.length ? `<br><button class="btn btn-primary btn-sm" id="attGiveMarksBtn" type="button">Give ${pts} mark${pts===1?'':'s'} to ${todo.length} talent${todo.length===1?'':'s'}</button>` : '');
+      + (todo.length ? `<br>${ev.award ? `${todo.length} signed in without their marks (e.g. before automatic marks were on). ` : ''}<button class="btn btn-primary btn-sm" id="attGiveMarksBtn" type="button">Give ${pts} mark${pts===1?'':'s'} to ${todo.length} talent${todo.length===1?'':'s'}</button>` : '');
     const btn = document.getElementById('attGiveMarksBtn');
     if(btn) btn.addEventListener('click', ()=>{
       openConfirm('Give marks?', `Record ${pts} mark${pts===1?'':'s'} for “${prog.label}” for ${todo.length} talent${todo.length===1?'':'s'} who signed in to “${ev.title}”?`, async ()=>{
@@ -5384,12 +5495,31 @@
   });
   document.getElementById('attExportBtn').addEventListener('click', ()=>{ const ev = attCurrentEvent(); if(ev) exportAttendance(ev); });
 
+  function fillAttGuideSelect(ev){
+    const sel = document.getElementById('attGuideSelect');
+    const cats = guideline.categories.filter(c=> Number(c.points) > 0);
+    sel.innerHTML = `<option value="">— No merit points —</option>` + cats.map(c=> `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)} — ${c.points} pt${c.points==1?'':'s'}</option>`).join('')
+      + (ev && ev.award && !cats.some(c=> c.id === ev.guideId) ? `<option value="__keep">${escapeHtml(ev.guideLabel || 'Current points')} — ${ev.points} pt${ev.points==1?'':'s'}</option>` : '');
+    sel.value = !ev ? '' : !ev.award ? '' : cats.some(c=> c.id === ev.guideId) ? ev.guideId : '__keep';
+  }
   function fillAttProgramSelect(selected){
     const sel = document.getElementById('attProgramSelect');
-    const list = programs.filter(p=> p.points != null).slice().sort((a,b)=>(a.order||0)-(b.order||0));
-    sel.innerHTML = `<option value="">— None —</option>` + list.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`).join('');
-    sel.value = list.some(p=>p.id===selected) ? selected : '';
+    const list = programs.slice().sort((a,b)=>(a.order||0)-(b.order||0));
+    sel.innerHTML = `<option value="__new">+ New column for this program</option>` + list.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`).join('');
+    sel.value = list.some(p=>p.id===selected) ? selected : '__new';
   }
+  function syncAttAwardFields(){
+    const g = document.getElementById('attGuideSelect').value;
+    document.getElementById('attProgramField').hidden = !g;
+    const pv = document.getElementById('attProgramSelect').value;
+    const title = document.getElementById('attTitleInput').value.trim() || 'this program';
+    document.getElementById('attProgramHint').textContent = pv === '__new'
+      ? `A new column “${title}” is added to Mark Entry (and Manage programs) when you save.`
+      : 'Marks go into this existing column.';
+  }
+  document.getElementById('attGuideSelect').addEventListener('change', syncAttAwardFields);
+  document.getElementById('attProgramSelect').addEventListener('change', syncAttAwardFields);
+  document.getElementById('attTitleInput').addEventListener('input', syncAttAwardFields);
   function openAttModal(ev){
     editingAttId = ev ? ev.id : null;
     document.getElementById('attModalTitle').textContent = ev ? 'Edit program' : 'New program';
@@ -5400,8 +5530,12 @@
     document.getElementById('attVenueInput').value = ev ? (ev.venue || '') : '';
     document.getElementById('attOrganiserInput').value = ev ? (ev.organiser || '') : ATT_DEFAULT_ORGANISER;
     document.getElementById('attFacilitatorInput').value = ev ? (ev.facilitator || '') : '';
-    fillAttProgramSelect(ev && Number(ev.year) === Number(currentYear) ? ev.programId : '');
-    document.getElementById('attProgramSelect').disabled = !!(ev && ev.programId && Number(ev.year) !== Number(currentYear));
+    const otherCycle = !!(ev && Number(ev.year) !== Number(currentYear));
+    fillAttGuideSelect(ev);
+    fillAttProgramSelect(ev && !otherCycle ? ev.programId : '');
+    document.getElementById('attGuideSelect').disabled = otherCycle;
+    document.getElementById('attProgramSelect').disabled = otherCycle;
+    syncAttAwardFields();
     document.getElementById('attOpenInput').checked = ev ? !!ev.open : true;
     document.getElementById('attModalOverlay').hidden = false;
     setTimeout(()=> document.getElementById('attTitleInput').focus(), 30);
@@ -5419,9 +5553,28 @@
       venue: v('attVenueInput'), organiser: v('attOrganiserInput'), facilitator: v('attFacilitatorInput'),
       open: document.getElementById('attOpenInput').checked
     };
-    if(!progSel.disabled){ data.programId = progSel.value; data.year = currentYear; }
+    const guideSel = document.getElementById('attGuideSelect');
     const btn = document.getElementById('attSaveBtn'); btn.disabled = true;
     try{
+      if(!guideSel.disabled){
+        const gv = guideSel.value;
+        if(!gv){ Object.assign(data, { award:false, points:0, guideId:'', guideLabel:'', programId:'', year: currentYear }); }
+        else {
+          const cat = gv === '__keep' ? { id: prev.guideId, label: prev.guideLabel, points: prev.points } : guideline.categories.find(c=> c.id === gv);
+          const pts = Number(cat && cat.points) || 0;
+          let pid = progSel.value;
+          if(pid === '__new'){
+            // add a Mark Entry column for this attendance program
+            pid = 'custom-' + Date.now();
+            const order = programs.length ? Math.max(...programs.map(p=>p.order||0)) + 1 : 0;
+            const label = `${title}${data.date ? ' ' + data.date.split('-').reverse().join('/') : ''} (${pts} mark${pts===1?'':'s'})`.slice(0, 150);
+            await db.collection(programsCol()).doc(pid).set({ label, points: pts, order, custom:true });
+            programs.push({ id: pid, label, points: pts, order, custom:true });
+            logActivity('Added program “' + label + '” for attendance');
+          }
+          Object.assign(data, { award: pts > 0, points: pts, guideId: cat ? (cat.id || '') : '', guideLabel: cat ? String(cat.label || '') : '', programId: pid, year: currentYear });
+        }
+      }
       if(prev){
         await db.collection(ATT_COL).doc(prev.id).update({ ...data, ...attRosterFields(data.open) });
         showToast('Program updated.');
@@ -6462,10 +6615,16 @@
     const got = collect(); if(!got) return;
     const btn = $('hdSubmit'); btn.disabled = true; btn.textContent = 'Menghantar…';
     try{
-      await fb.collection('att_events/' + eventId + '/checkins').doc(got.id).set({ ...got.d, at: fb.serverTime() });
+      let marked = false;
+      const canAward = got.d.category === 'gt' && ev && ev.award === true && ev.programId && Number(ev.points) > 0 && ev.year && typeof fb.checkinWithMarks === 'function';
+      if(canAward){
+        try{ await fb.checkinWithMarks(eventId, got.id, got.d, 'talents_' + ev.year, got.d.idNo, ev.programId, Number(ev.points)); marked = true; }
+        catch(err){ if(!/permission/i.test((err && (err.code || err.message)) || '')) throw err; }   // fall back to the sign-in alone
+      }
+      if(!marked) await fb.collection('att_events/' + eventId + '/checkins').doc(got.id).set({ ...got.d, at: fb.serverTime() });
       const when = new Date().toLocaleTimeString('ms-MY', { hour:'numeric', minute:'2-digit' });
       try{ localStorage.setItem(doneKey, JSON.stringify({ name: got.d.name, when })); }catch(_){}
-      showState('ok', 'Kehadiran direkodkan', `Terima kasih. Anda telah didaftarkan pada ${when}.`, got.d.name, true);
+      showState('ok', 'Kehadiran direkodkan', `Terima kasih. Anda telah didaftarkan pada ${when}.${marked ? ` ${Number(ev.points)} markah merit telah dimasukkan ke rekod anda.` : ''}`, got.d.name, true);
     }catch(err){
       const code = (err && (err.code || err.message)) || '';
       if(/permission/i.test(code)){
