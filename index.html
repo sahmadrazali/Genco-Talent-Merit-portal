@@ -936,6 +936,10 @@
   .gl-in{ width:100%; height:36px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13.5px; }
   .gl-pts{ width:80px; text-align:center; }
   .gl-add{ padding:10px 2px 0; }
+  .past-banner{ display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .restore-list{ display:grid; gap:8px; max-height:50vh; overflow:auto; }
+  .restore-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:12px; background:var(--surface-2); }
+  .restore-row span{ display:block; font-size:12px; color:var(--text-muted); }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
@@ -1180,6 +1184,7 @@
         <button class="tab-btn nav-item admin-only" data-tab="attendance" type="button"><span class="ios-ic" style="--ic:#ff2d55" data-icon="calendar" data-size="18"></span><span class="nav-text"><span class="nav-label">Attendance</span><span class="nav-sub">QR sign-in for GT &amp; outside participants</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item admin-only" data-tab="survey" type="button"><span class="ios-ic" style="--ic:#5856d6" data-icon="megaphone" data-size="18"></span><span class="nav-text"><span class="nav-label">Feedback &amp; Survey</span><span class="nav-sub">QR forms and a live dashboard</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item" data-tab="directory" type="button"><span class="ios-ic" style="--ic:#af52de" data-icon="users" data-size="18"></span><span class="nav-text"><span class="nav-label">Talent Directory</span><span class="nav-sub">Search, filter & export to Excel</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
+        <button class="tab-btn nav-item admin-only" data-tab="past" type="button"><span class="ios-ic" style="--ic:#8e8e93" data-icon="clock" data-size="18"></span><span class="nav-text"><span class="nav-label">Past participants</span><span class="nav-sub">Left this cycle — kept, can be reinstated</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
       </div>
       <p class="dr-label">Reference</p>
       <div class="dr-group">
@@ -1660,6 +1665,35 @@
     </div>
   </section>
 
+  <!-- ===================== PAST PARTICIPANTS ===================== -->
+  <section class="panel" id="panel-past">
+    <div class="section-head">
+      <div>
+        <h2>Past participants</h2>
+        <p>Talents taken out of this cycle — moved to another division, retired, withdrew, passed away and so on. Their record and marks are kept, they no longer count in totals, and they are not copied into the next cycle. Reinstate anyone at any time.</p>
+      </div>
+      <button class="btn admin-only" id="restoreDeletedBtn" type="button">↩ Restore a deleted participant</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Group</th>
+            <th>Grade</th>
+            <th>Department</th>
+            <th>Reason</th>
+            <th>Date</th>
+            <th class="points">Marks</th>
+            <th class="actionscol">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="pastBody"></tbody>
+      </table>
+    </div>
+    <p class="result-count" id="pastCount"></p>
+  </section>
+
   <!-- ===================== DIRECTORY ===================== -->
   <section class="panel" id="panel-directory">
     <div class="section-head">
@@ -1673,6 +1707,10 @@
         <input type="file" id="importContactsFile" accept=".xlsx,.csv" hidden>
         <button class="btn btn-primary admin-only" id="addParticipantBtn">+ Add participant</button>
       </div>
+    </div>
+    <div class="card past-banner" id="cycleCopyBanner" hidden>
+      <div><b id="cycleCopyTitle">This cycle has no talents yet.</b><div class="att-hint" id="cycleCopyText"></div></div>
+      <button class="btn btn-primary" id="cycleCopyBtn" type="button">Copy talents</button>
     </div>
 
     <div class="toolbar">
@@ -2020,6 +2058,51 @@
     <div class="modal-actions">
       <button class="btn" id="svImportCancelBtn" type="button">Cancel</button>
       <button class="btn btn-primary" id="svImportAddBtn" type="button" disabled>Add questions</button>
+    </div>
+  </div>
+</div>
+
+<!-- Past participants: take a talent out of this cycle -->
+<div class="modal-overlay" id="leaveModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="leaveModalTitle" style="max-width:460px;">
+    <h3 id="leaveModalTitle">Take out of this cycle</h3>
+    <p class="modal-sub" id="leaveModalSub"></p>
+    <div class="field">
+      <label for="leaveReasonSelect">Reason</label>
+      <select id="leaveReasonSelect">
+        <option>Pindah ke divisyen / jabatan lain</option>
+        <option>Bersara</option>
+        <option>Tarik diri</option>
+        <option>Meninggal dunia</option>
+        <option>Berhenti / tamat perkhidmatan</option>
+        <option>Cuti panjang</option>
+        <option>Lain-lain</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="leaveDateInput">Effective date</label>
+      <input type="date" id="leaveDateInput">
+    </div>
+    <div class="field">
+      <label for="leaveNoteInput">Note (optional)</label>
+      <input type="text" id="leaveNoteInput" maxlength="200" placeholder="e.g. Moved to TNB Distribution">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="leaveCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="leaveSaveBtn" type="button">Move to Past participants</button>
+    </div>
+  </div>
+</div>
+
+<!-- Past participants: bring back a deleted participant from the built-in list -->
+<div class="modal-overlay" id="restoreModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="restoreModalTitle" style="max-width:560px; max-height:calc(100vh - 40px); overflow:auto;">
+    <h3 id="restoreModalTitle">Restore a deleted participant</h3>
+    <p class="modal-sub">These talents are in the portal's original 2026 list but no longer in this cycle. Restoring brings back their name, staff no., group, grade and department. Marks entered before the delete cannot be recovered — enter them again in Mark Entry.</p>
+    <input type="search" id="restoreSearch" class="gl-in" placeholder="Search name or staff no." style="margin-bottom:10px;">
+    <div id="restoreList" class="restore-list"></div>
+    <div class="modal-actions">
+      <button class="btn" id="restoreCloseBtn" type="button">Close</button>
     </div>
   </div>
 </div>
@@ -2478,7 +2561,7 @@
      LOCAL FALLBACK PERSISTENCE
   ============================================================ */
   function saveLocal(){
-    try{ localStorage.setItem(localKey(), JSON.stringify({ programs, talents, users })); }catch(e){ /* ignore quota / blocked storage */ }
+    try{ localStorage.setItem(localKey(), JSON.stringify({ programs, talents: talents.concat(typeof pastTalents !== 'undefined' ? pastTalents : []), users })); }catch(e){ /* ignore quota / blocked storage */ }
   }
   function loadLocal(){
     try{
@@ -2517,11 +2600,12 @@
     stopYearSubscriptions();
     talentsFromDb = false;
     activity = []; trendDocs = {}; showAllActivity = false;
-    if(resetFirst){ programs = []; talents = []; }
+    if(resetFirst){ programs = []; talents = []; pastTalents = []; }
 
     if(!usingDb){
       loadLocal();
       loadLocalActivity();
+      pastTalents = talents.filter(t=> t.status === 'left'); talents = talents.filter(t=> t.status !== 'left');
       if(!talents.length && year === DEFAULT_CYCLE_YEAR){
         // No local cache yet for the default cycle — fall back to the
         // portal's built-in snapshot so the very first offline load isn't empty.
@@ -2540,7 +2624,8 @@
 
     unsubTalents = db.collection(talentsCol()).onSnapshot(snap=>{
       const docs = snap.docs.map(d=>({ id:d.id, ...d.data(), marks: (d.data().marks || {}) }));
-      talents = sortTalents(docs);
+      pastTalents = sortTalents(docs.filter(t=> t.status === 'left'));
+      talents = sortTalents(docs.filter(t=> t.status !== 'left'));
       talentsFromDb = true;
       renderAll();
       maybeSeedTrendPoint();
@@ -3544,7 +3629,7 @@
         <td class="actionscol"><div class="row-actions">
             <button class="btn btn-ghost btn-sm xl-btn" title="Download Excel scorecard" aria-label="Download Excel scorecard for ${escapeHtml(t.name)}" data-xl-talent="${escapeHtml(t.id)}">${iconSvg('download', 16)}</button>${admin ? `
             <button class="btn btn-ghost btn-sm" title="Edit participant" data-edit-talent="${escapeHtml(t.id)}">✏️</button>
-            <button class="btn btn-ghost btn-sm" title="Remove participant" data-remove-talent="${escapeHtml(t.id)}">🗑️</button>` : ''}
+            <button class="btn btn-ghost btn-sm" title="Take out of this cycle (moved, retired, withdrew…)" data-remove-talent="${escapeHtml(t.id)}">🚪</button>` : ''}
           </div></td>
       </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px;">No talents match these filters.</td></tr>`;
     document.getElementById('resultCount').textContent = `Showing ${rows.length} of ${talents.length} tracker rows`;
@@ -3554,7 +3639,7 @@
         btn.addEventListener('click', ()=>{ const t = talents.find(t=>t.id===btn.dataset.editTalent); if(t) openParticipantModal(t); });
       });
       document.getElementById('directoryBody').querySelectorAll('[data-remove-talent]').forEach(btn=>{
-        btn.addEventListener('click', ()=>{ const t = talents.find(t=>t.id===btn.dataset.removeTalent); if(t) openConfirmRemoveParticipant(t); });
+        btn.addEventListener('click', ()=>{ const t = talents.find(t=>t.id===btn.dataset.removeTalent); if(t) openLeaveModal(t); });
       });
     }
   }
@@ -5116,6 +5201,7 @@
     if(document.getElementById('panel-settings').classList.contains('active')) renderSettingsInfo();
     if(typeof renderAttendance === 'function' && attOpenId) renderAttDetail();
     if(typeof svRenderDetail === 'function' && svOpenId) svRenderDetail();
+    if(typeof renderPast === 'function' && Array.isArray(pastTalents)){ renderPast(); renderCycleCopyBanner(); }
   }
 
   /* ============================================================
@@ -6444,6 +6530,134 @@
     const blob = XL.book([sum, sh], { title: f.title || 'Responses', author: currentUser ? (currentUser.displayName || currentUser.username) : 'Genco Talent Merit Portal' });
     const ok = await saveFile(blob, `${f.kind === 'survey' ? 'Survey' : 'Feedback'}-${slug(f.title || 'form')}.xlsx`);
     if(ok) showToast('Responses downloaded.');
+  });
+
+  /* ============================================================
+     PAST PARTICIPANTS — taken out of a cycle but kept (status: 'left')
+  ============================================================ */
+  var pastTalents = Array.isArray(pastTalents) ? pastTalents : [];
+  var leavingId = null;
+  function pastTotal(t){ return programs.reduce((s, p)=> s + (Number(t.marks && t.marks[p.id]) || 0), 0); }
+  function openLeaveModal(t){
+    leavingId = t.id;
+    document.getElementById('leaveModalSub').textContent = `${t.name} (${t.staffId}) moves to Past participants. Their record and ${pastTotal(t)} marks are kept but no longer count in Cycle ${currentYear}, and they are not copied into the next cycle. You can reinstate them at any time.`;
+    document.getElementById('leaveReasonSelect').selectedIndex = 0;
+    document.getElementById('leaveDateInput').value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+    document.getElementById('leaveNoteInput').value = '';
+    document.getElementById('leaveModalOverlay').hidden = false;
+  }
+  function closeLeaveModal(){ document.getElementById('leaveModalOverlay').hidden = true; leavingId = null; }
+  document.getElementById('leaveCancelBtn').addEventListener('click', closeLeaveModal);
+  document.getElementById('leaveSaveBtn').addEventListener('click', async ()=>{
+    const t = talents.find(x=> x.id === leavingId); if(!t) return closeLeaveModal();
+    const data = { status:'left', leftReason: document.getElementById('leaveReasonSelect').value, leftDate: document.getElementById('leaveDateInput').value,
+      leftNote: document.getElementById('leaveNoteInput').value.trim().slice(0, 200), leftAt: Date.now(), leftBy: currentUser ? (currentUser.displayName || currentUser.username) : '' };
+    const btn = document.getElementById('leaveSaveBtn'); btn.disabled = true;
+    try{
+      if(usingDb) await db.collection(talentsCol()).doc(t.id).update(data);
+      else { Object.assign(t, data); talents = talents.filter(x=> x.id !== t.id); pastTalents = sortTalents(pastTalents.concat([t])); saveLocal(); renderAll(); }
+      closeLeaveModal();
+      showToast(`${t.name} moved to Past participants.`); logActivity(`Moved ${t.name} to Past participants (${data.leftReason})`);
+    }catch(e){ showToast('Could not save — try again.', true); }
+    finally{ btn.disabled = false; }
+  });
+  function renderPast(){
+    const body = document.getElementById('pastBody'); if(!body) return;
+    const admin = isAdminUser();
+    const fmtD = iso=>{ if(!iso) return '—'; const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); };
+    body.innerHTML = pastTalents.map(t=> `
+      <tr>
+        <td class="dir-name">${escapeHtml(t.name)}<span class="contact-line">${escapeHtml(String(t.staffId))}</span></td>
+        <td>${groupLabel(t.group)}</td>
+        <td>${escapeHtml(t.grade || '')}</td>
+        <td>${escapeHtml(t.dept || '')}</td>
+        <td>${escapeHtml(t.leftReason || '—')}${t.leftNote ? `<span class="contact-line">${escapeHtml(t.leftNote)}</span>` : ''}</td>
+        <td>${escapeHtml(fmtD(t.leftDate))}</td>
+        <td class="points num">${pastTotal(t)}</td>
+        <td class="actionscol"><div class="row-actions">${admin ? `
+          <button class="btn btn-ghost btn-sm" title="Reinstate into Cycle ${currentYear}" data-reinstate="${escapeHtml(t.id)}">↩</button>
+          <button class="btn btn-ghost btn-sm" title="Delete permanently" data-purge="${escapeHtml(t.id)}">🗑️</button>` : ''}
+        </div></td>
+      </tr>`).join('') || `<tr><td colspan="8" class="empty-row">No past participants in Cycle ${currentYear}. Use 🚪 in the Talent Directory to take someone out of the cycle.</td></tr>`;
+    document.getElementById('pastCount').textContent = pastTalents.length ? `${pastTalents.length} past participant${pastTalents.length===1?'':'s'} in Cycle ${currentYear}` : '';
+    body.querySelectorAll('[data-reinstate]').forEach(b=> b.addEventListener('click', ()=>{
+      const t = pastTalents.find(x=> x.id === b.dataset.reinstate); if(!t) return;
+      openConfirm('Reinstate participant?', `Bring ${t.name} back into Cycle ${currentYear}? Their ${pastTotal(t)} kept marks count again.`, async ()=>{
+        const clear = { status:'active', leftReason:'', leftDate:'', leftNote:'', leftAt:0, leftBy:'' };
+        try{
+          if(usingDb) await db.collection(talentsCol()).doc(t.id).update(clear);
+          else { Object.assign(t, clear); pastTalents = pastTalents.filter(x=> x.id !== t.id); talents = sortTalents(talents.concat([t])); saveLocal(); renderAll(); }
+          showToast(`${t.name} is back in Cycle ${currentYear}.`); logActivity(`Reinstated ${t.name}`);
+        }catch(e){ showToast('Could not reinstate — try again.', true); }
+      }, 'Reinstate');
+    }));
+    body.querySelectorAll('[data-purge]').forEach(b=> b.addEventListener('click', ()=>{
+      const t = pastTalents.find(x=> x.id === b.dataset.purge); if(!t) return;
+      openConfirm('Delete permanently?', `Delete ${t.name}'s record and all ${pastTotal(t)} marks from Cycle ${currentYear} for good? This cannot be undone. To keep the record, leave them in Past participants.`, async ()=>{
+        try{
+          if(usingDb) await db.collection(talentsCol()).doc(t.id).delete();
+          else { pastTalents = pastTalents.filter(x=> x.id !== t.id); saveLocal(); renderAll(); }
+          showToast('Deleted permanently.'); logActivity('Permanently deleted talent record: ' + t.name);
+        }catch(e){ showToast('Could not delete — try again.', true); }
+      }, 'Delete permanently');
+    }));
+  }
+
+  /* ---------- restore a deleted participant from the built-in 2026 list ---------- */
+  function renderRestoreList(){
+    const q = document.getElementById('restoreSearch').value.trim().toLowerCase();
+    const have = new Set(talents.concat(pastTalents).map(t=> String(t.id)));
+    const list = currentYear === DEFAULT_CYCLE_YEAR ? SEED.talents.filter(t=> !have.has(String(t.id))) : [];
+    const shown = list.filter(t=> !q || t.name.toLowerCase().includes(q) || String(t.staffId).includes(q));
+    document.getElementById('restoreList').innerHTML = currentYear !== DEFAULT_CYCLE_YEAR
+      ? `<p class="sv-none">The original list is for Cycle ${DEFAULT_CYCLE_YEAR}. Switch to that cycle, or add the person again with “+ Add participant”.</p>`
+      : (shown.map(t=> `<div class="restore-row"><div><b>${escapeHtml(t.name)}</b><span>${escapeHtml(String(t.staffId))} · ${escapeHtml(groupLabel(t.group))} · ${escapeHtml(t.grade || '')} · ${escapeHtml(t.dept || '')}</span></div><button class="btn btn-sm btn-primary" type="button" data-restore="${escapeHtml(String(t.id))}">Restore</button></div>`).join('')
+        || `<p class="sv-none">${list.length ? 'No match.' : 'Everyone from the original list is already in this cycle.'}</p>`);
+    document.querySelectorAll('#restoreList [data-restore]').forEach(b=> b.addEventListener('click', async ()=>{
+      const s = SEED.talents.find(x=> String(x.id) === b.dataset.restore); if(!s) return;
+      b.disabled = true;
+      const data = { no: s.no, name: s.name, staffId: s.staffId, group: s.group, grade: s.grade, dept: s.dept, phone: '', email: '', marks: {} };
+      try{
+        if(usingDb) await db.collection(talentsCol()).doc(String(s.id)).set(data);
+        else { talents = sortTalents(talents.concat([{ id: String(s.id), ...data }])); saveLocal(); renderAll(); }
+        showToast(`${s.name} restored. Enter their marks again in Mark Entry.`); logActivity('Restored deleted talent record: ' + s.name);
+        setTimeout(renderRestoreList, 400);
+      }catch(e){ b.disabled = false; showToast('Could not restore — try again.', true); }
+    }));
+  }
+  document.getElementById('restoreDeletedBtn').addEventListener('click', ()=>{ document.getElementById('restoreSearch').value = ''; renderRestoreList(); document.getElementById('restoreModalOverlay').hidden = false; });
+  document.getElementById('restoreCloseBtn').addEventListener('click', ()=> document.getElementById('restoreModalOverlay').hidden = true);
+  document.getElementById('restoreSearch').addEventListener('input', renderRestoreList);
+
+  /* ---------- an empty cycle can start from the previous cycle's active talents ---------- */
+  function renderCycleCopyBanner(){
+    const ban = document.getElementById('cycleCopyBanner'); if(!ban) return;
+    const prev = CYCLE_YEARS.filter(y=> y < currentYear).pop();
+    const show = isAdminUser() && usingDb && talentsFromDb && !talents.length && !pastTalents.length && !!prev;
+    ban.hidden = !show;
+    if(!show) return;
+    document.getElementById('cycleCopyTitle').textContent = `Cycle ${currentYear} has no talents yet.`;
+    document.getElementById('cycleCopyText').textContent = `Copy the active talents from Cycle ${prev} to start this cycle. Past participants of ${prev} are not copied, and marks start from zero.`;
+    document.getElementById('cycleCopyBtn').textContent = `Copy talents from Cycle ${prev}`;
+    document.getElementById('cycleCopyBtn').dataset.prev = String(prev);
+  }
+  document.getElementById('cycleCopyBtn').addEventListener('click', async ()=>{
+    const prev = Number(document.getElementById('cycleCopyBtn').dataset.prev); if(!prev) return;
+    const year = currentYear;
+    let src = [], srcProgs = [];
+    try{ src = await readCollectionOnce('talents_' + prev); srcProgs = programs.length ? [] : await readCollectionOnce('programs_' + prev); }
+    catch(e){ showToast('Could not read Cycle ' + prev + '.', true); return; }
+    const active = src.filter(t=> t.status !== 'left');
+    if(!active.length){ showToast(`Cycle ${prev} has no active talents to copy.`, true); return; }
+    openConfirm(`Start Cycle ${year}?`, `Copy ${active.length} active talent${active.length===1?'':'s'} from Cycle ${prev} (${src.length - active.length} past participant${src.length - active.length===1?'':'s'} left out), with marks starting from zero${srcProgs.length ? `, and the ${srcProgs.length} programs (Mark Entry columns)` : ''}?`, async ()=>{
+      try{
+        for(const p of srcProgs){ const { id, ...rest } = p; await db.collection('programs_' + year).doc(id).set(rest); }
+        for(const t of active){
+          await db.collection('talents_' + year).doc(t.id).set({ no: t.no ?? null, name: t.name || '', staffId: t.staffId ?? t.id, group: t.group ?? null, grade: t.grade || '', dept: t.dept || '', phone: t.phone || '', email: t.email || '', marks: {} });
+        }
+        showToast(`Cycle ${year} started with ${active.length} talents.`); logActivity(`Started Cycle ${year} from Cycle ${prev} (${active.length} talents)`);
+      }catch(e){ showToast('Copy stopped part-way — click again to finish (already copied names are kept).', true); }
+    }, 'Copy');
   });
 
   renderGuideline();
