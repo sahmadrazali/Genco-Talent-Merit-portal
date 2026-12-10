@@ -917,6 +917,7 @@
   .sv-pq textarea{ width:100%; min-height:96px; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:16px; resize:vertical; }
   .sv-pq textarea:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
   .sv-pq.bad .sv-pq-t{ color:var(--critical); }
+  .sp-sep{ border:0; border-top:1px solid var(--border); margin:6px 0 20px; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
@@ -1050,14 +1051,44 @@
       <div class="hd-err" id="spErr" hidden></div>
       <form id="spForm" novalidate autocomplete="off">
         <div id="spIdentity" hidden>
-          <div class="hd-field">
-            <label for="spName">Nama <span class="hd-opt" id="spNameOpt">(pilihan)</span></label>
-            <input id="spName" autocomplete="name" maxlength="120">
+          <div class="hd-field hd-staff">
+            <label for="spStaff">No. pekerja</label>
+            <input id="spStaff" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="cth. 10085666" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="spSuggest">
+            <ul class="hd-suggest" id="spSuggest" role="listbox" hidden></ul>
+            <div class="hd-help">Taip no. pekerja anda. Tiada no. pekerja? Kosongkan dan isi maklumat di bawah.</div>
+          </div>
+          <div class="hd-match" id="spMatch" hidden>
+            <div class="hd-match-ic">✓</div>
+            <div class="hd-match-tx">
+              <div class="hd-match-name" id="spMatchName"></div>
+              <div class="hd-match-sub" id="spMatchSub"></div>
+            </div>
+            <button type="button" class="hd-link" id="spNotMe">Bukan saya</button>
+          </div>
+          <div id="spManual">
+            <div class="hd-field">
+              <label for="spName">Nama penuh</label>
+              <input id="spName" autocomplete="name" maxlength="120" placeholder="Seperti dalam kad pengenalan">
+            </div>
+            <div class="hd-field">
+              <label for="spDept">Jabatan / unit <span class="hd-opt">(pilihan)</span></label>
+              <input id="spDept" maxlength="150">
+            </div>
+            <div class="hd-field">
+              <label for="spOrg">Syarikat / organisasi <span class="hd-opt">(pilihan)</span></label>
+              <input id="spOrg" autocomplete="organization" maxlength="150">
+            </div>
+            <div class="hd-field">
+              <label for="spPosition">Jawatan <span class="hd-opt">(pilihan)</span></label>
+              <input id="spPosition" autocomplete="organization-title" maxlength="120">
+            </div>
           </div>
           <div class="hd-field">
-            <label for="spStaff">No. pekerja <span class="hd-opt">(pilihan)</span></label>
-            <input id="spStaff" inputmode="numeric" maxlength="12">
+            <label for="spPhone">No. telefon <span class="hd-opt" id="spPhoneOpt">(pilihan)</span></label>
+            <input id="spPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="cth. 012-345 6789">
+            <div class="hd-help" id="spPhoneHelp" hidden>Wajib jika tiada no. pekerja.</div>
           </div>
+          <hr class="sp-sep">
         </div>
         <div id="spQuestions"></div>
         <button class="hd-btn" id="spSubmit" type="submit">Hantar</button>
@@ -1541,12 +1572,12 @@
             <p class="att-hint">Shows the response rate against the people who signed in.</p>
           </div>
           <div class="field">
-            <label for="svIdentitySelect">Ask for name?</label>
+            <label for="svIdentitySelect">Who is answering?</label>
             <select id="svIdentitySelect">
-              <option value="anon">No — anonymous</option>
-              <option value="optional">Yes — name &amp; staff no. optional</option>
-              <option value="required">Yes — name required</option>
+              <option value="staff">Staff no. lookup — same as Attendance (GT &amp; outside)</option>
+              <option value="anon">Anonymous — no name asked</option>
             </select>
+            <p class="att-hint">Staff no. lookup: a talent's staff no. fills in their name; anyone else types it. One answer per staff no. or phone.</p>
           </div>
           <label class="att-check"><input type="checkbox" id="svOpenInput" checked> Accepting responses</label>
         </div>
@@ -5564,8 +5595,8 @@
     svStopResponses();
     svEditingId = f ? f.id : null;
     svOpenId = null;
-    svDraft = f ? JSON.parse(JSON.stringify({ title:f.title||'', kind:f.kind||'feedback', description:f.description||'', eventId:f.eventId||'', identity:f.identity||'anon', open:!!f.open, questions:f.questions||[] }))
-                : { title:'', kind: kind || 'feedback', description:'', eventId:'', identity: 'anon', open:true, questions: kind === 'survey' ? [] : svTemplate() };
+    svDraft = f ? JSON.parse(JSON.stringify({ title:f.title||'', kind:f.kind||'feedback', description:f.description||'', eventId:f.eventId||'', identity: f.identity === 'anon' ? 'anon' : 'staff', open:!!f.open, questions:f.questions||[] }))
+                : { title:'', kind: kind || 'feedback', description:'', eventId:'', identity: 'staff', open:true, questions: kind === 'survey' ? [] : svTemplate() };
     document.getElementById('svEditHeading').textContent = f ? 'Edit form' : (svDraft.kind === 'survey' ? 'New survey' : 'New feedback form');
     document.getElementById('svTitleInput').value = svDraft.title;
     document.getElementById('svKindSelect').value = svDraft.kind;
@@ -5663,18 +5694,18 @@
     if(badOpt >= 0){ showToast(`Question ${badOpt + 1} needs at least 2 answers to choose from.`, true); return; }
     const data = {
       title, kind: v('svKindSelect') === 'survey' ? 'survey' : 'feedback', description: v('svDescInput').slice(0, 600),
-      eventId: v('svEventSelect'), identity: v('svIdentitySelect'), open: document.getElementById('svOpenInput').checked,
+      eventId: v('svEventSelect'), identity: v('svIdentitySelect') === 'anon' ? 'anon' : 'staff', open: document.getElementById('svOpenInput').checked, year: currentYear,
       questions: qs, qids: qs.map(q=> q.id)
     };
     const btn = document.getElementById('svEditSaveBtn'); btn.disabled = true;
     try{
       let id = svEditingId;
       if(id){
-        await db.collection(SV_COL).doc(id).update(data);
+        await db.collection(SV_COL).doc(id).update({ ...data, ...attRosterFields(data.open && data.identity !== 'anon') });
         showToast('Form saved.');
       } else {
         id = svNewId();
-        await db.collection(SV_COL).doc(id).set({ ...data, createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+        await db.collection(SV_COL).doc(id).set({ ...data, ...attRosterFields(data.open && data.identity !== 'anon'), createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
         logActivity(`Created ${data.kind} form “${title}”`);
         showToast(qs.length ? 'Form created. Share the QR code or link.' : 'Form created. Add questions before sharing it.');
       }
@@ -5702,6 +5733,11 @@
       svResponses = snap.docs.map(d=> ({ id:d.id, ...d.data() }));
       if(svOpenId === id) svRenderDetail();
     }, err=>{ console.warn('responses snapshot error', err); showToast('Could not load the responses.', true); });
+    if(f.open && f.identity !== 'anon' && talentsFromDb){
+      const want = attRosterFields(true);
+      if(JSON.stringify(Array.isArray(f.roster) ? f.roster : []) !== JSON.stringify(want.roster))
+        db.collection(SV_COL).doc(id).update(want).catch(e=> console.warn('roster refresh failed', e));
+    }
     if(f.eventId) readCollectionOnce(attCheckinsCol(f.eventId)).then(rows=>{ svAttendees = rows.length; if(svOpenId === id) svRenderDetail(); }).catch(()=>{});
     svRenderDetail();
     window.scrollTo({ top:0, behavior:'smooth' });
@@ -5713,7 +5749,7 @@
     const ev = f.eventId ? attEvents.find(e=> e.id === f.eventId) : null;
     document.getElementById('svDetailTitle').textContent = f.title || 'Untitled form';
     document.getElementById('svDetailMeta').textContent = [kindLbl, ev ? 'Program: ' + (ev.title || '') : '', `${(f.questions||[]).length} question${(f.questions||[]).length===1?'':'s'}`,
-      f.identity === 'anon' ? 'Anonymous' : 'Asks for name', f.open ? 'Accepting responses' : 'Responses stopped'].filter(Boolean).join(' · ');
+      f.identity === 'anon' ? 'Anonymous' : 'Staff no. lookup', f.open ? 'Accepting responses' : 'Responses stopped'].filter(Boolean).join(' · ');
     document.getElementById('svToggleBtn').textContent = f.open ? 'Stop responses' : 'Accept responses';
     const link = svLink(f);
     document.getElementById('svLinkInput').value = link;
@@ -5731,7 +5767,7 @@
     const last = rows.length ? svAtDate(rows[0]) : null;
     const rate = svAttendees ? `${svPct(rows.length, svAttendees)}%` : '—';
     document.getElementById('svDetailKpis').innerHTML = `
-      <div><span class="v">${rows.length}</span><span class="l">Responses</span></div>
+      <div><span class="v">${rows.length}</span><span class="l">Responses${f.identity !== 'anon' && rows.length ? ` · ${rows.filter(r=> r.category === 'gt').length} GT, ${rows.filter(r=> r.category !== 'gt').length} outside` : ''}</span></div>
       <div><span class="v">${svFmtAvg(avg)}${avg != null ? '<span style="font-size:14px;color:var(--text-muted);"> / 5</span>' : ''}</span><span class="l">Average rating</span></div>
       <div><span class="v">${rate}</span><span class="l">Response rate${svAttendees ? ` (of ${svAttendees} signed in)` : ''}</span></div>
       <div><span class="v" style="font-size:17px;">${last ? escapeHtml(last.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true })) : '—'}</span><span class="l">Last response</span></div>`;
@@ -5779,7 +5815,7 @@
   document.getElementById('svToggleBtn').addEventListener('click', async ()=>{
     const f = svCurrent(); if(!f) return;
     if(!f.open && !(f.questions || []).length){ showToast('Add questions first.', true); return; }
-    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
+    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open, ...attRosterFields(!f.open && f.identity !== 'anon') }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
     catch(e){ showToast('Could not change — try again.', true); }
   });
   function svConfirmDelete(f){
@@ -5822,14 +5858,14 @@
     const qs = f.questions || [];
     const rows = svResponses.slice().sort((a,b)=> (svAtDate(a)||0) - (svAtDate(b)||0));
     const named = f.identity !== 'anon';
-    const fixedCols = named ? ['Bil.', 'Masa', 'Nama', 'No. pekerja'] : ['Bil.', 'Masa'];
+    const fixedCols = named ? ['Bil.', 'Masa', 'Nama', 'Kategori', 'No. pekerja', 'Jabatan / Unit', 'Syarikat / Organisasi', 'Jawatan', 'No. Telefon'] : ['Bil.', 'Masa'];
     const sh = XL.sheet('Responses', { cols: fixedCols.map((c,i)=> i === 0 ? 6 : 20).concat(qs.map(q=> q.type === 'long' ? 48 : q.type === 'rating' ? 14 : 26)), freeze:{ col:0, row:3 }, tab:'FF0B1F4D' });
     sh.set(0, 0, f.title || 'Responses', 'title');
     sh.row(2, 0, fixedCols.concat(qs.map((q,i)=> `Q${i+1}. ${q.text}`)), 'hdr');
     rows.forEach((r, i)=>{
       const d = svAtDate(r);
       const base = [i + 1, d ? d.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }) : ''];
-      if(named) base.push(r.name || '', r.staffNo || '');
+      if(named) base.push(r.name || '', r.category === 'gt' ? 'Peserta GT' : (r.category ? 'Peserta Luar' : ''), r.staffNo || '', r.dept || '', r.org || '', r.position || '', r.phone || '');
       const ans = qs.map(q=>{ const v = r.answers ? r.answers[q.id] : ''; return Array.isArray(v) ? v.join('; ') : (v == null ? '' : v); });
       sh.row(3 + i, 0, base.concat(ans), base.map((_,k)=> k === 0 ? 'num' : 'txt').concat(qs.map(q=> q.type === 'rating' ? 'num' : q.type === 'long' ? 'txtW' : 'txt')));
     });
@@ -6098,6 +6134,64 @@
   let fb = null, form = null;
   const answers = {};
 
+  /* ---------- who is answering: staff no. lookup (same as Attendance) ---------- */
+  let roster = [], byId = new Map(), picked = null, sugg = [], suggIdx = -1;
+  const digits = v => String(v || '').replace(/\D/g, '');
+  function rank(q){
+    if(q.length < 3 || !roster.length) return [];
+    return roster.map(r=>{
+      const s = r.s;
+      const k1 = s.startsWith(q) ? 0 : s.includes(q) ? 1 : 2;
+      const k2 = Math.abs(Number(s) - Number(q.padEnd(s.length, '0').slice(0, s.length)));
+      return { r, k1, k2 };
+    }).sort((a,b)=> a.k1 - b.k1 || a.k2 - b.k2).slice(0, 6).map(x=>x.r);
+  }
+  function hideSuggest(){ $('spSuggest').hidden = true; $('spStaff').setAttribute('aria-expanded','false'); sugg = []; suggIdx = -1; }
+  function renderSuggest(){
+    const ul = $('spSuggest'); ul.innerHTML = '';
+    if(!sugg.length){ hideSuggest(); return; }
+    sugg.forEach((r, i)=>{
+      const li = document.createElement('li'); li.setAttribute('role','option');
+      li.setAttribute('aria-selected', String(i === suggIdx));
+      const b = document.createElement('b'); b.textContent = r.s;
+      const n = document.createElement('span'); n.textContent = r.n || '';
+      li.append(b, n);
+      li.addEventListener('mousedown', e=>{ e.preventDefault(); pick(r); });
+      ul.appendChild(li);
+    });
+    ul.hidden = false; $('spStaff').setAttribute('aria-expanded','true');
+  }
+  function syncPhone(){
+    const need = !picked && !digits($('spStaff').value);
+    $('spPhoneOpt').hidden = need; $('spPhoneHelp').hidden = !need;
+  }
+  function pick(r){
+    picked = r; $('spStaff').value = r.s; hideSuggest();
+    $('spMatchName').textContent = r.n || '';
+    $('spMatchSub').textContent = ['No. pekerja ' + r.s, r.d].filter(Boolean).join(' · ');
+    $('spMatch').hidden = false; $('spManual').hidden = true; $('spErr').hidden = true;
+    syncPhone();
+  }
+  function unpick(){ picked = null; $('spMatch').hidden = true; $('spManual').hidden = false; syncPhone(); }
+  $('spStaff').addEventListener('input', ()=>{
+    const q = digits($('spStaff').value);
+    if($('spStaff').value !== q) $('spStaff').value = q;
+    if(picked && picked.s !== q) unpick();
+    const exact = byId.get(q);
+    if(exact){ pick(exact); return; }
+    sugg = rank(q); suggIdx = -1; renderSuggest(); syncPhone();
+  });
+  $('spStaff').addEventListener('keydown', e=>{
+    if($('spSuggest').hidden || !sugg.length) return;
+    if(e.key === 'ArrowDown'){ e.preventDefault(); suggIdx = (suggIdx + 1) % sugg.length; renderSuggest(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); suggIdx = (suggIdx - 1 + sugg.length) % sugg.length; renderSuggest(); }
+    else if(e.key === 'Enter' && suggIdx >= 0){ e.preventDefault(); pick(sugg[suggIdx]); }
+    else if(e.key === 'Escape') hideSuggest();
+  });
+  $('spStaff').addEventListener('blur', ()=> setTimeout(hideSuggest, 120));
+  $('spStaff').addEventListener('focus', ()=>{ if(!picked){ sugg = rank(digits($('spStaff').value)); renderSuggest(); } });
+  $('spNotMe').addEventListener('click', ()=>{ $('spStaff').value = ''; unpick(); hideSuggest(); $('spStaff').focus(); });
+
   function showState(kind, title, text, again){
     $('spFormCard').hidden = true; $('spStateCard').hidden = false;
     const ic = $('spIc'); ic.className = 'hd-ic ' + (kind === 'ok' ? 'ok' : 'warn'); ic.textContent = kind === 'ok' ? '✓' : '!';
@@ -6173,22 +6267,40 @@
     });
     if(nBad) return fail(nBad === 1 ? 'Sila jawab soalan yang bertanda *.' : `Sila jawab ${nBad} soalan yang bertanda *.`, firstBad);
     const d = { answers: out };
+    let rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
     if(form.identity !== 'anon'){
-      const name = $('spName').value.replace(/\s+/g, ' ').trim();
-      const staff = $('spStaff').value.replace(/\D/g, '');
-      if(form.identity === 'required' && name.length < 2) return fail('Sila masukkan nama anda.', $('spName'));
-      if(name) d.name = name.slice(0, 120);
-      if(staff){ if(!/^\d{4,12}$/.test(staff)) return fail('No. pekerja mesti 4 hingga 12 digit, atau kosongkan.', $('spStaff')); d.staffNo = staff; }
+      const staff = digits($('spStaff').value);
+      const phone = digits($('spPhone').value);
+      const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
+      if(picked){
+        d.name = picked.n; d.category = 'gt'; d.staffNo = picked.s;
+        if(picked.d) d.dept = picked.d.slice(0, 150);
+      } else {
+        const name = clean($('spName').value);
+        if(staff && !/^\d{4,12}$/.test(staff)) return fail('No. pekerja mesti 4 hingga 12 digit. Kosongkan jika tiada.', $('spStaff'));
+        if(name.length < 2) return fail('Masukkan nama penuh anda.', $('spName'));
+        d.name = name.slice(0, 120); d.category = 'luar';
+        if(staff) d.staffNo = staff;
+        const dept = clean($('spDept').value); if(dept) d.dept = dept.slice(0, 150);
+        const org = clean($('spOrg').value); if(org) d.org = org.slice(0, 150);
+        const pos = clean($('spPosition').value); if(pos) d.position = pos.slice(0, 120);
+      }
+      if(!d.staffNo && !/^\d{9,15}$/.test(phone)) return fail('Masukkan no. pekerja, atau no. telefon yang sah (cth. 012-345 6789).', $('spPhone'));
+      if(phone){
+        if(!/^\d{9,15}$/.test(phone)) return fail('No. telefon tidak sah. Kosongkan atau betulkan, cth. 012-345 6789.', $('spPhone'));
+        d.phone = phone;
+      }
+      rid = d.staffNo ? 'st_' + d.staffNo : 'ph_' + d.phone;
     }
-    return d;
+    return { rid, d };
   }
   $('spForm').addEventListener('submit', async e=>{
     e.preventDefault();
-    const d = collect(); if(!d) return;
+    hideSuggest();
+    const got = collect(); if(!got) return;
     const btn = $('spSubmit'); btn.disabled = true; btn.textContent = 'Menghantar…';
     try{
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      await fb.collection('fb_forms/' + formId + '/responses').doc(id).set({ ...d, at: fb.serverTime() });
+      await fb.collection('fb_forms/' + formId + '/responses').doc(got.rid).set({ ...got.d, at: fb.serverTime() });
       try{ localStorage.setItem(doneKey, String(Date.now())); }catch(_){}
       showState('ok', 'Terima kasih!', form.kind === 'survey' ? 'Jawapan anda telah dihantar.' : 'Maklum balas anda telah dihantar.', true);
     }catch(err){
@@ -6197,6 +6309,9 @@
         let isClosed = false;
         try{ const s = await fb.collection('fb_forms').doc(formId).get(); isClosed = !s || s.open !== true; }catch(_){}
         if(isClosed) closed();
+        else if(form.identity !== 'anon') fail(got.d.staffNo
+          ? 'No. pekerja ini sudah menghantar jawapan untuk borang ini. Jika ini bukan anda, sila maklumkan kepada penganjur.'
+          : 'No. telefon ini sudah menghantar jawapan untuk borang ini. Jika ini bukan anda, sila maklumkan kepada penganjur.', got.d.staffNo ? $('spStaff') : $('spPhone'));
         else fail('Borang ini telah dikemas kini. Muat semula halaman dan cuba lagi.');
       } else if(/unavailable|network|offline/i.test(code)) fail('Tiada sambungan internet. Semak sambungan anda dan cuba lagi.');
       else fail('Maaf, jawapan tidak dapat dihantar. Sila cuba lagi.');
@@ -6206,7 +6321,7 @@
     try{ localStorage.removeItem(doneKey); }catch(_){}
     if(!form || form.open !== true) return closed();
     Object.keys(answers).forEach(k=> delete answers[k]);
-    $('spForm').reset(); renderQuestions(); $('spErr').hidden = true;
+    $('spForm').reset(); unpick(); hideSuggest(); renderQuestions(); $('spErr').hidden = true;
     $('spStateCard').hidden = true; $('spFormCard').hidden = false;
     window.scrollTo({ top:0, behavior:'smooth' });
   });
@@ -6227,7 +6342,11 @@
     let done = null; try{ done = localStorage.getItem(doneKey); }catch(_){}
     if(done) return showState('ok', 'Anda sudah menghantar', 'Terima kasih. Jawapan anda telah diterima.', true);
     if(form.open !== true || !(form.questions || []).length) return closed();
-    if(form.identity !== 'anon'){ $('spIdentity').hidden = false; $('spNameOpt').hidden = form.identity === 'required'; }
+    if(form.identity !== 'anon'){
+      roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || '') }));
+      byId = new Map(roster.map(r=> [r.s, r]));
+      $('spIdentity').hidden = false; syncPhone();
+    }
     renderQuestions();
     $('spFormCard').hidden = false;
   })();
