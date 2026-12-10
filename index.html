@@ -940,6 +940,16 @@
   .restore-list{ display:grid; gap:8px; max-height:50vh; overflow:auto; }
   .restore-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:12px; background:var(--surface-2); }
   .restore-row span{ display:block; font-size:12px; color:var(--text-muted); }
+  .stf-fields{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:10px 0; font-size:13px; color:var(--text-muted); font-weight:600; }
+  .stf-fields .att-check{ margin:0; }
+  .stf-table{ max-height:46vh; overflow:auto; }
+  .stf-table td{ font-size:13px; vertical-align:top; }
+  .stf-old{ color:var(--text-muted); text-decoration:line-through; }
+  .stf-new{ color:var(--text); font-weight:700; }
+  .stf-suggest{ top:46px; }
+  .stf-suggest li{ flex-direction:column; align-items:flex-start; gap:2px; }
+  .stf-suggest li b{ min-width:0; }
+  .stf-suggest li span{ font-size:12.5px; white-space:normal; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
@@ -1705,6 +1715,8 @@
         <button class="btn" id="exportDirectoryBtn"><span data-icon="arrowDown" data-size="16"></span>Export Excel</button>
         <button class="btn admin-only" id="importContactsBtn" type="button" title="Import phone numbers and emails from an Excel or CSV file"><span data-icon="sheet" data-size="16"></span>Import phone &amp; email</button>
         <input type="file" id="importContactsFile" accept=".xlsx,.csv" hidden>
+        <button class="btn admin-only" id="staffingBtn" type="button" title="Update participant names from a staffing file (Excel or CSV)"><span data-icon="sync" data-size="16"></span>Update from staffing</button>
+        <input type="file" id="staffingFile" accept=".xlsx,.csv" hidden>
         <button class="btn btn-primary admin-only" id="addParticipantBtn">+ Add participant</button>
       </div>
     </div>
@@ -1953,7 +1965,11 @@
     <p class="modal-sub">Participants are the talents tracked in the Mark Entry grid.</p>
     <div class="field">
       <label for="participantNameInput">Full name</label>
-      <input type="text" id="participantNameInput" placeholder="e.g. Nur Aisyah binti Rahman">
+      <div class="hd-staff">
+        <input type="text" id="participantNameInput" placeholder="Type a name — matching staff from the staffing file appear" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="participantNameSuggest">
+        <ul class="hd-suggest stf-suggest" id="participantNameSuggest" role="listbox" hidden></ul>
+      </div>
+      <p class="att-hint" id="participantNameHint"></p>
     </div>
     <div class="field">
       <label for="participantStaffIdInput">Staff ID</label>
@@ -2103,6 +2119,31 @@
     <div id="restoreList" class="restore-list"></div>
     <div class="modal-actions">
       <button class="btn" id="restoreCloseBtn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Talent Directory: update names from a staffing file -->
+<div class="modal-overlay" id="staffingOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="staffingTitle" style="max-width:680px; max-height:calc(100vh - 40px); overflow:auto;">
+    <h3 id="staffingTitle">Update from staffing file</h3>
+    <div class="import-summary" id="staffingSummary"></div>
+    <div class="stf-fields">
+      <span>Update:</span>
+      <label class="att-check"><input type="checkbox" id="stfFieldName" checked> Name</label>
+      <label class="att-check"><input type="checkbox" id="stfFieldGrade"> Grade</label>
+      <label class="att-check"><input type="checkbox" id="stfFieldDept"> Department</label>
+    </div>
+    <div class="table-wrap stf-table">
+      <table>
+        <thead><tr><th style="width:36px;"><input type="checkbox" id="stfAll" checked aria-label="Select all"></th><th>Staff no.</th><th>Now in portal</th><th>In staffing file</th></tr></thead>
+        <tbody id="staffingBody"></tbody>
+      </table>
+    </div>
+    <p class="att-hint" id="staffingFoot"></p>
+    <div class="modal-actions">
+      <button class="btn" id="staffingCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="staffingGoBtn" type="button">Update</button>
     </div>
   </div>
 </div>
@@ -2750,6 +2791,13 @@
     document.getElementById('deptOptions').innerHTML = [...new Set(talents.map(t=>t.dept))].sort().map(d=>`<option value="${escapeHtml(d)}">`).join('');
     document.getElementById('participantModalOverlay').hidden = false;
     document.getElementById('participantNameInput').focus();
+    if(typeof hidePn === 'function') hidePn();
+    const hint = document.getElementById('participantNameHint');
+    hint.textContent = '';
+    if(!talent && typeof loadStaffList === 'function') loadStaffList().then(list=>{
+      if(editingParticipantId) return;
+      hint.textContent = list.length ? `Type a name or staff no. — ${list.length} staff in the saved staffing file.` : 'Tip: upload a staffing file in Talent Directory (Update from staffing) to find people by name here.';
+    });
   }
   function closeParticipantModal(){
     document.getElementById('participantModalOverlay').hidden = true;
@@ -6659,6 +6707,220 @@
       }catch(e){ showToast('Copy stopped part-way — click again to finish (already copied names are kept).', true); }
     }, 'Copy');
   });
+
+  /* ============================================================
+     STAFFING FILE — update participant names (and optionally grade /
+     department) by staff no., and keep the list for name search when
+     adding a participant. Stored in Firestore: staffing/part1, part2…
+  ============================================================ */
+  var staffList = null, staffLoading = null, stfState = null;
+  function stfNorm(s){ return String(s == null ? '' : s).replace(/[ \s]+/g, ' ').trim(); }
+  function stfStaffNo(v){ return String(v == null ? '' : v).trim().replace(/\.0+$/, '').replace(/\D/g, ''); }
+  function extractStaffing(tables){
+    const low = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const pick = (hdr, res)=>{ for(const re of res){ const i = hdr.findIndex(x=> re.test(x)); if(i > -1) return i; } return -1; };
+    const out = new Map(); const sheets = [];
+    tables.forEach(tb=>{
+      for(let h = 0; h < Math.min(15, tb.rows.length); h++){
+        const hdr = (tb.rows[h] || []).map(low);
+        const sid = pick(hdr, [/^(staff ?(id|no\.?|number)|no\.? ?pekerja|no\.? ?staf|employee ?(id|no\.?|number)|pers\.? ?no\.?|personnel ?(no\.?|number)|emp\.? ?no\.?)$/, /(staff|pekerja|employee|personnel|pers\.?) ?(id|no|number)/]);
+        const nm  = pick(hdr, [/^(name|nama|nama penuh|full name|employee name|staff name|nama pekerja|nama kakitangan)$/, /^(nama|name)\b(?!.*(org|unit|position|jawatan|jabatan|company|syarikat|manager|ketua))/]);
+        if(sid < 0 || nm < 0) continue;
+        const gr = pick(hdr, [/^(grade|gred)$/, /(payscale group|ps group|job grade|grade|gred)/]);
+        const dp = pick(hdr, [/^(department|jabatan|dept\.?)$/, /(department|jabatan)/, /(division|bahagian)/, /(org(anisation|anization)?\.? ?unit|unit organisasi)/, /(company|syarikat)/]);
+        const ps = pick(hdr, [/^(position|jawatan|designation|job title)$/, /(position|jawatan|designation)/]);
+        const em = pick(hdr, [/e-?mail/]);
+        const ph = pick(hdr, [/(phone|tel(efon)?\b|tel\.|h\/?p|mobile|no\.? ?tel)/]);
+        let n = 0;
+        tb.rows.slice(h + 1).forEach(r=>{
+          const s = stfStaffNo(r[sid]); const name = stfNorm(r[nm]);
+          if(!/^\d{4,12}$/.test(s) || name.length < 2 || out.has(s) || out.size >= 30000) return;
+          out.set(s, { s, n: name.slice(0, 120), g: gr > -1 ? stfNorm(r[gr]).slice(0, 30) : '', d: dp > -1 ? stfNorm(r[dp]).slice(0, 150) : '',
+            p: ps > -1 ? stfNorm(r[ps]).slice(0, 120) : '', e: em > -1 ? CONTACT.email(r[em]) : '', t: ph > -1 ? CONTACT.phone(r[ph]) : '' });
+          n++;
+        });
+        if(n) sheets.push(tb.name);
+        break;
+      }
+    });
+    return { map: out, sheets };
+  }
+  async function loadStaffList(){
+    if(staffList) return staffList;
+    if(!(usingDb && fbAuth)) return (staffList = []);
+    if(!staffLoading) staffLoading = readCollectionOnce('staffing').then(parts=>{
+      staffList = parts.filter(p=> Array.isArray(p.rows)).sort((a,b)=> (a.part||0) - (b.part||0)).flatMap(p=> p.rows);
+      return staffList;
+    }).catch(e=>{ console.warn('staffing read failed', e); staffLoading = null; return []; });
+    return staffLoading;
+  }
+  async function saveStaffList(rows, fileName){
+    const old = await readCollectionOnce('staffing').catch(()=> []);
+    const size = 1200, parts = Math.ceil(rows.length / size);
+    for(let i = 0; i < parts; i++){
+      await db.collection('staffing').doc('part' + (i + 1)).set({ part: i + 1, parts, total: rows.length, rows: rows.slice(i * size, (i + 1) * size),
+        fileName: String(fileName || '').slice(0, 120), uploadedAt: Date.now(), uploadedBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+    }
+    for(const o of old){ if(Number(String(o.id).replace('part', '')) > parts) await db.collection('staffing').doc(o.id).delete(); }
+    staffList = rows; staffLoading = null;
+  }
+
+  document.getElementById('staffingBtn').addEventListener('click', ()=>{
+    if(!(usingDb && fbAuth)){ showToast('Staffing update works on the live portal only.', true); return; }
+    document.getElementById('staffingFile').click();
+  });
+  document.getElementById('staffingFile').addEventListener('change', async e=>{
+    const file = e.target.files && e.target.files[0]; e.target.value = '';
+    if(!file) return;
+    let tables;
+    try{
+      if(/\.csv$/i.test(file.name) || file.type === 'text/csv') tables = readCsvTable(await file.text());
+      else if(/\.xlsx$/i.test(file.name)) tables = await readXlsxTables(await file.arrayBuffer());
+      else { showToast('Choose an Excel (.xlsx) or CSV file.', true); return; }
+    }catch(err){ console.warn(err); showToast('Could not read that file. Save it as .xlsx or .csv and try again.', true); return; }
+    const { map, sheets } = extractStaffing(tables);
+    if(!map.size){ showToast('No "Staff No." and "Name" columns were found in that file.', true); return; }
+    stfState = { map, file: file.name, sheets, rows: [...map.values()] };
+    renderStaffing();
+    document.getElementById('staffingOverlay').hidden = false;
+  });
+  function stfPeople(){ return talents.concat(pastTalents || []); }
+  function renderStaffing(){
+    if(!stfState) return;
+    const f = { n: document.getElementById('stfFieldName').checked, g: document.getElementById('stfFieldGrade').checked, d: document.getElementById('stfFieldDept').checked };
+    const people = stfPeople();
+    const found = people.filter(t=> stfState.map.has(stfStaffNo(t.staffId != null ? t.staffId : t.id)));
+    const missing = people.length - found.length;
+    const changes = [];
+    found.forEach(t=>{
+      const r = stfState.map.get(stfStaffNo(t.staffId != null ? t.staffId : t.id));
+      const patch = {};
+      // a difference only in capitals or spacing is not a change (staffing files often use ALL CAPS)
+      if(f.n && r.n && r.n.toLowerCase() !== stfNorm(t.name).toLowerCase()) patch.name = r.n;
+      if(f.g && r.g && r.g !== stfNorm(t.grade)) patch.grade = r.g;
+      if(f.d && r.d && r.d !== stfNorm(t.dept)) patch.dept = r.d;
+      if(Object.keys(patch).length) changes.push({ t, r, patch });
+    });
+    stfState.changes = changes;
+    const sum = document.getElementById('staffingSummary');
+    sum.innerHTML = `<p><strong>${escapeHtml(stfState.file)}</strong> · ${stfState.map.size} staff read${stfState.sheets.length ? ` from ${escapeHtml(stfState.sheets.join(', '))}` : ''}</p>
+      <p><strong>${found.length} of ${people.length}</strong> participants in Cycle ${currentYear} found by staff no.${missing ? ` · ${missing} not in the file (left unchanged)` : ''}</p>
+      <p><strong>${changes.length}</strong> participant${changes.length===1?'':'s'} with a different ${[f.n && 'name', f.g && 'grade', f.d && 'department'].filter(Boolean).join(' / ') || '—'}</p>`;
+    const cell = (oldV, newV)=> newV != null ? `<span class="stf-old">${escapeHtml(oldV || '—')}</span><br><span class="stf-new">${escapeHtml(newV)}</span>` : escapeHtml(oldV || '');
+    document.getElementById('staffingBody').innerHTML = changes.map((c, i)=> `
+      <tr>
+        <td><input type="checkbox" data-stf="${i}" checked aria-label="Update ${escapeHtml(c.t.name)}"></td>
+        <td class="num">${escapeHtml(String(c.t.staffId))}</td>
+        <td>${escapeHtml(c.t.name)}${c.patch.grade ? `<br><small>${escapeHtml(c.t.grade || '—')}</small>` : ''}${c.patch.dept ? `<br><small>${escapeHtml(c.t.dept || '—')}</small>` : ''}${c.t.status === 'left' ? '<br><small>(Past participant)</small>' : ''}</td>
+        <td>${c.patch.name ? `<span class="stf-new">${escapeHtml(c.patch.name)}</span>` : escapeHtml(c.t.name)}${c.patch.grade ? `<br>${cell(c.t.grade, c.patch.grade)}` : ''}${c.patch.dept ? `<br>${cell(c.t.dept, c.patch.dept)}` : ''}</td>
+      </tr>`).join('') || `<tr><td colspan="4" class="empty-row">Nothing to change — the portal already matches the file.</td></tr>`;
+    document.getElementById('stfAll').checked = true;
+    document.getElementById('staffingFoot').textContent = `The file is also saved in the portal (${stfState.map.size} staff) so “+ Add participant” can find people by name. Only participants already in the portal are updated — no one is added.`;
+    stfSyncGo();
+  }
+  function stfSyncGo(){
+    const n = document.querySelectorAll('#staffingBody input[data-stf]:checked').length;
+    const btn = document.getElementById('staffingGoBtn');
+    btn.textContent = n ? `Update ${n} participant${n===1?'':'s'}` : 'Save staffing list only';
+  }
+  ['stfFieldName','stfFieldGrade','stfFieldDept'].forEach(id=> document.getElementById(id).addEventListener('change', renderStaffing));
+  document.getElementById('staffingBody').addEventListener('change', stfSyncGo);
+  document.getElementById('stfAll').addEventListener('change', e=>{ document.querySelectorAll('#staffingBody input[data-stf]').forEach(c=> c.checked = e.target.checked); stfSyncGo(); });
+  function closeStaffing(){ document.getElementById('staffingOverlay').hidden = true; stfState = null; }
+  document.getElementById('staffingCancelBtn').addEventListener('click', closeStaffing);
+  document.getElementById('staffingGoBtn').addEventListener('click', async ()=>{
+    if(!stfState) return;
+    const picks = [...document.querySelectorAll('#staffingBody input[data-stf]:checked')].map(c=> stfState.changes[Number(c.dataset.stf)]).filter(Boolean);
+    const btn = document.getElementById('staffingGoBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+    let done = 0;
+    try{
+      for(const c of picks){ await db.collection(talentsCol()).doc(c.t.id).update(c.patch); done++; }
+      await saveStaffList(stfState.rows, stfState.file);
+      showToast(done ? `${done} participant${done===1?'':'s'} updated from the staffing file.` : 'Staffing list saved for name search.');
+      logActivity(`Updated ${done} participant${done===1?'':'s'} from staffing file ${stfState.file}`);
+      closeStaffing();
+    }catch(e){
+      showToast((done ? `${done} updated, then it stopped. ` : '') + (/permission/i.test((e && (e.code || e.message)) || '') ? 'The database refused — publish the new Firestore rules first.' : 'Try again.'), true);
+    }finally{ btn.disabled = false; stfSyncGo(); }
+  });
+
+  /* ---------- + Add participant: find the nearest names in the staffing list ---------- */
+  function nameTokens(s){
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[@().,'’`\-\/]/g, ' ').split(/\s+/)
+      .filter(w=> w && !['bin','binti','bt','bte','b','a/l','a/p','al','ap','s/o','d/o','mohd.','md'].includes(w));
+  }
+  function lev(a, b){
+    if(a === b) return 0; if(!a.length) return b.length; if(!b.length) return a.length;
+    let prev = Array.from({ length: b.length + 1 }, (_, i)=> i);
+    for(let i = 1; i <= a.length; i++){
+      const cur = [i];
+      for(let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function nameScore(qt, cand){
+    const ct = cand._t || (cand._t = nameTokens(cand.n));
+    if(!qt.length || !ct.length) return 0;
+    let sum = 0;
+    qt.forEach(q=>{
+      let best = 0;
+      ct.forEach(c=>{
+        let v = 0;
+        if(c === q) v = 1;
+        else if(c.startsWith(q)) v = q.length >= 3 ? 0.9 : 0.6;
+        else if(q.length >= 4 && c.includes(q)) v = 0.7;
+        else if(q.length >= 4){ const d = lev(q, c.slice(0, Math.max(q.length, c.length))); v = Math.max(0, 1 - d / Math.max(q.length, c.length)) * 0.85; if(v < 0.55) v = 0; }
+        if(v > best) best = v;
+      });
+      sum += best;
+    });
+    return sum / qt.length + (ct[0] && qt[0] && ct[0].startsWith(qt[0]) ? 0.05 : 0);
+  }
+  var pnSugg = [], pnIdx = -1;
+  function hidePn(){ document.getElementById('participantNameSuggest').hidden = true; document.getElementById('participantNameInput').setAttribute('aria-expanded','false'); pnSugg = []; pnIdx = -1; }
+  function renderPn(){
+    const ul = document.getElementById('participantNameSuggest');
+    if(!pnSugg.length){ hidePn(); return; }
+    const have = new Set(stfPeople().map(t=> stfStaffNo(t.staffId != null ? t.staffId : t.id)));
+    ul.innerHTML = pnSugg.map((r, i)=> `<li role="option" data-i="${i}" aria-selected="${i === pnIdx}"><b>${escapeHtml(r.n)}</b><span>${escapeHtml([r.s, r.g, r.d].filter(Boolean).join(' · '))}${have.has(r.s) ? ' · already in this cycle' : ''}</span></li>`).join('');
+    ul.querySelectorAll('li').forEach(li=> li.addEventListener('mousedown', e=>{ e.preventDefault(); pickPn(pnSugg[Number(li.dataset.i)]); }));
+    ul.hidden = false; document.getElementById('participantNameInput').setAttribute('aria-expanded','true');
+  }
+  function pickPn(r){
+    if(!r) return;
+    const set = (id, v)=>{ const el = document.getElementById(id); if(v && !el.disabled) el.value = v; };
+    document.getElementById('participantNameInput').value = r.n;
+    set('participantStaffIdInput', r.s); set('participantGradeInput', r.g); set('participantDeptInput', r.d);
+    if(!document.getElementById('participantPhoneInput').value) set('participantPhoneInput', r.t);
+    if(!document.getElementById('participantEmailInput').value) set('participantEmailInput', r.e);
+    document.getElementById('participantNameHint').textContent = `Filled from the staffing file: staff no. ${r.s}${r.g ? ', grade ' + r.g : ''}${r.d ? ', ' + r.d : ''}. Check and pick the group.`;
+    hidePn();
+  }
+  document.getElementById('participantNameInput').addEventListener('input', async ()=>{
+    if(editingParticipantId) return;
+    const q = document.getElementById('participantNameInput').value;
+    const list = await loadStaffList();
+    if(q !== document.getElementById('participantNameInput').value) return;
+    const digits = q.replace(/\D/g, '');
+    if(digits.length >= 3 && digits.length === q.replace(/\s/g, '').length){
+      pnSugg = list.filter(r=> r.s.startsWith(digits)).slice(0, 6);
+    } else {
+      const qt = nameTokens(q);
+      if(!qt.length || q.trim().length < 3){ hidePn(); return; }
+      pnSugg = list.map(r=> ({ r, sc: nameScore(qt, r) })).filter(x=> x.sc >= 0.5).sort((a,b)=> b.sc - a.sc).slice(0, 6).map(x=> x.r);
+    }
+    pnIdx = -1; renderPn();
+  });
+  document.getElementById('participantNameInput').addEventListener('keydown', e=>{
+    if(document.getElementById('participantNameSuggest').hidden || !pnSugg.length) return;
+    if(e.key === 'ArrowDown'){ e.preventDefault(); pnIdx = (pnIdx + 1) % pnSugg.length; renderPn(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); pnIdx = (pnIdx - 1 + pnSugg.length) % pnSugg.length; renderPn(); }
+    else if(e.key === 'Enter' && pnIdx >= 0){ e.preventDefault(); pickPn(pnSugg[pnIdx]); }
+    else if(e.key === 'Escape'){ e.stopPropagation(); hidePn(); }
+  });
+  document.getElementById('participantNameInput').addEventListener('blur', ()=> setTimeout(hidePn, 120));
 
   renderGuideline();
   renderAll();
