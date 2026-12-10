@@ -754,7 +754,19 @@
   .att-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:16px; align-items:stretch; }
   @media (max-width:820px){ .att-grid{ grid-template-columns:1fr; } }
   .att-qr-card{ display:flex; flex-direction:column; align-items:center; gap:14px; }
-  .att-qr-box{ width:220px; height:220px; border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:center; padding:6px; }
+  .att-qr-box{ width:min(320px,100%); aspect-ratio:1; border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:center; padding:6px; cursor:zoom-in; position:relative; }
+  .att-qr-box::after{ content:"⤢ Click to enlarge"; position:absolute; bottom:8px; right:8px; font-size:11px; font-weight:700; color:#fff; background:rgba(11,31,77,.75); padding:3px 8px; border-radius:100px; opacity:0; transition:opacity .15s; }
+  .att-qr-box:hover::after{ opacity:1; }
+  .att-qr-full{ position:fixed; inset:0; z-index:300; background:#fff; color:#0b1f4d; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2vh; padding:3vh 3vw; text-align:center; }
+  .att-qr-full[hidden]{ display:none; }
+  .att-qr-full .k{ font-size:clamp(13px,1.6vh,18px); font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#0a66d6; }
+  .att-qr-full h2{ font-size:clamp(20px,3.6vh,40px); line-height:1.2; margin:0; max-width:90vw; color:#0b1f4d; }
+  .att-qr-full .m{ font-size:clamp(14px,2vh,22px); color:#33415e; }
+  .att-qr-full canvas{ width:var(--qrsz,min(62vh,90vw)); height:var(--qrsz,min(62vh,90vw)); image-rendering:pixelated; }
+  .att-qr-full .s{ font-size:clamp(18px,3vh,34px); font-weight:800; }
+  .att-qr-full .u{ font-size:clamp(11px,1.5vh,15px); color:#5d6882; word-break:break-all; max-width:90vw; }
+  .att-qr-full .bar{ position:absolute; top:14px; right:14px; display:flex; gap:8px; }
+  .att-qr-full .bar button{ appearance:none; border:1px solid #dfe6f1; background:#f6f8fc; color:#0b1f4d; font:inherit; font-weight:800; font-size:16px; min-width:42px; height:42px; border-radius:100px; cursor:pointer; padding:0 14px; }
   .att-qr-box canvas{ width:100%; height:100%; image-rendering:pixelated; }
   .att-qr-wait{ font-size:12.5px; color:#5d6882; text-align:center; padding:10px; }
   .att-link-row{ display:flex; gap:8px; width:100%; }
@@ -1280,6 +1292,7 @@
           </div>
           <div class="att-qr-actions">
             <button class="btn btn-sm" id="attQrPngBtn" type="button"><span data-icon="download" data-size="14"></span>QR image</button>
+            <button class="btn btn-sm" id="attQrFullBtn" type="button">⤢ Full screen</button>
             <button class="btn btn-sm" id="attPosterBtn" type="button">🖨️ Print QR poster</button>
             <a class="btn btn-sm" id="attOpenFormBtn" href="#" target="_blank" rel="noopener">Open form ↗</a>
           </div>
@@ -1647,6 +1660,17 @@
 </div>
 
 <!-- Confirm modal -->
+<!-- Attendance: full-screen QR for projecting at the venue -->
+<div class="att-qr-full" id="attQrFull" hidden role="dialog" aria-modal="true" aria-label="QR code, full screen">
+  <div class="bar"><button type="button" id="attQrZoomOut" aria-label="Smaller">−</button><button type="button" id="attQrZoomIn" aria-label="Larger">+</button><button type="button" id="attQrFullClose">✕ Close</button></div>
+  <div class="k">Senarai Kehadiran · Attendance</div>
+  <h2 id="attQrFullTitle"></h2>
+  <div class="m" id="attQrFullMeta"></div>
+  <div id="attQrFullBox"></div>
+  <div class="s">Imbas untuk daftar kehadiran</div>
+  <div class="u" id="attQrFullLink"></div>
+</div>
+
 <!-- Attendance program add/edit modal -->
 <div class="modal-overlay" id="attModalOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="attModalTitle" style="max-width:480px; max-height:calc(100vh - 40px); overflow:auto;">
@@ -4895,6 +4919,44 @@
     }
   }
   function attCurrentEvent(){ return attEvents.find(e=>e.id===attOpenId) || null; }
+  /* ---------- full-screen QR (zoom) ---------- */
+  var attQrZoom = 62;
+  function setAttQrZoom(v){
+    attQrZoom = Math.max(30, Math.min(92, v));
+    document.getElementById('attQrFull').style.setProperty('--qrsz', `min(${attQrZoom}vh, 94vw)`);
+  }
+  async function openAttQrFull(){
+    const ev = attCurrentEvent(); if(!ev) return;
+    const link = attLink(ev);
+    const ov = document.getElementById('attQrFull');
+    document.getElementById('attQrFullTitle').textContent = ev.title || '';
+    document.getElementById('attQrFullMeta').textContent = [attWhen(ev), ev.venue].filter(Boolean).join(' · ');
+    document.getElementById('attQrFullLink').textContent = link;
+    const box = document.getElementById('attQrFullBox');
+    box.innerHTML = '<span class="att-qr-wait">Making QR code…</span>';
+    setAttQrZoom(attQrZoom);
+    ov.hidden = false;
+    try{ if(ov.requestFullscreen) await ov.requestFullscreen(); }catch(e){}
+    try{ const cv = await makeQrCanvas(link, 1200); box.innerHTML = ''; box.appendChild(cv); }
+    catch(e){ box.innerHTML = '<span class="att-qr-wait">The QR code could not load. Check your internet connection.</span>'; }
+  }
+  function closeAttQrFull(){
+    document.getElementById('attQrFull').hidden = true;
+    if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+  }
+  document.getElementById('attQrBox').addEventListener('click', openAttQrFull);
+  document.getElementById('attQrFullBtn').addEventListener('click', openAttQrFull);
+  document.getElementById('attQrFullClose').addEventListener('click', closeAttQrFull);
+  document.getElementById('attQrZoomIn').addEventListener('click', ()=> setAttQrZoom(attQrZoom + 8));
+  document.getElementById('attQrZoomOut').addEventListener('click', ()=> setAttQrZoom(attQrZoom - 8));
+  document.addEventListener('keydown', e=>{
+    if(document.getElementById('attQrFull').hidden) return;
+    if(e.key === 'Escape') closeAttQrFull();
+    else if(e.key === '+' || e.key === '=') setAttQrZoom(attQrZoom + 8);
+    else if(e.key === '-') setAttQrZoom(attQrZoom - 8);
+  });
+  document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && !document.getElementById('attQrFull').hidden) document.getElementById('attQrFull').hidden = true; });
+
   document.getElementById('attCopyBtn').addEventListener('click', async ()=>{
     const ev = attCurrentEvent(); if(!ev) return;
     const link = attLink(ev);
