@@ -924,6 +924,15 @@
   .sv-imp-list{ margin:0; padding:0 0 0 22px; max-height:320px; overflow:auto; display:grid; gap:8px; font-size:13.5px; color:var(--text); }
   .sv-imp-list li small{ display:block; color:var(--text-muted); font-size:12px; margin-top:2px; }
   .sv-imp-list .sv-kind{ margin-right:4px; }
+  .sv-q-sec{ background:var(--accent-soft); border-color:transparent; }
+  .sv-q-sec .sv-q-num{ background:var(--accent); color:#fff; }
+  .sv-q-sec input[type=text]{ font-weight:700; }
+  .sv-sec-h{ grid-column:1 / -1; display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 2px 0; border-bottom:2px solid var(--border); font-size:15px; font-weight:800; color:var(--text); }
+  .sv-sec-h b{ font-size:20px; font-variant-numeric:tabular-nums; padding-bottom:6px; }
+  .sv-sec-h b small{ font-size:12px; color:var(--text-muted); font-weight:600; }
+  .sv-sec-h span{ padding-bottom:8px; }
+  .sv-pq-sec{ font-size:13px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin:26px 0 14px; padding-bottom:8px; border-bottom:1.5px solid var(--border); }
+  .sv-pq-sec:first-child{ margin-top:0; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
@@ -5488,7 +5497,8 @@
     ['multi',  'Checkboxes — many answers'],
     ['yesno',  'Yes / No'],
     ['short',  'Short answer'],
-    ['long',   'Long answer']
+    ['long',   'Long answer'],
+    ['section','Section heading (not a question)']
   ];
   var SV_TYPE_LABEL = Object.fromEntries(SV_TYPES);
   var svForms = [], svUnsub = null, svLoaded = false, svError = '';
@@ -5528,6 +5538,7 @@
   }
 
   /* ---------- numbers ---------- */
+  function svQNums(qs){ const m = {}; let n = 0; (qs || []).forEach(q=>{ if(q.type !== 'section') m[q.id] = ++n; }); return m; }
   function svRatingQs(f){ return (f.questions || []).filter(q=> q.type === 'rating'); }
   function svAvgRating(f, rows){
     let sum = 0, n = 0;
@@ -5602,23 +5613,40 @@
   }
 
   /* ---------- builder ---------- */
+  // Standard feedback form (from "Feedback Form – Leveraging AI for Genco")
   function svTemplate(){
-    const sd = ['Sangat tidak setuju', 'Sangat setuju'];
+    const R = text=> ({ type:'rating', text, required:true, low:'Strongly Disagree', high:'Strongly Agree' });
+    const S = text=> ({ type:'section', text, required:false });
     return [
-      { type:'rating', text:'Secara keseluruhan, bagaimana penilaian anda terhadap program ini?', required:true, low:'Sangat lemah', high:'Cemerlang' },
-      { type:'rating', text:'Kandungan program relevan dengan tugas saya.', required:true, low:sd[0], high:sd[1] },
-      { type:'rating', text:'Fasilitator menyampaikan dengan jelas dan berkesan.', required:true, low:sd[0], high:sd[1] },
-      { type:'rating', text:'Masa, tempat dan kemudahan program adalah sesuai.', required:true, low:sd[0], high:sd[1] },
-      { type:'yesno',  text:'Adakah anda akan mengesyorkan program ini kepada rakan sekerja?', required:true },
-      { type:'long',   text:'Apakah yang paling anda suka tentang program ini?', required:false },
-      { type:'long',   text:'Cadangan penambahbaikan untuk program akan datang.', required:false }
-    ].map(q=> ({ id: svNewId('q'), options: [], low: q.low || '', high: q.high || '', ...q }));
+      S('Part 1 : Forum Material / Content'),
+      R('The course is relevant to my job.'),
+      R('The information in the course materials were easy to read and understand.'),
+      R('The examples and explanations presented to help explain important concepts were very helpful.'),
+      R('There was enough time allocated for practice, questions and discussion.'),
+      R('Classroom activities such as discussions, case studies, role plays etc were sufficient and helpful.'),
+      R('The training has increased my capability to perform current and future job tasks.'),
+      S('Part 2 : Training Provider'),
+      R('The trainer was well prepared.'),
+      R('The trainer was helpful in developing my skills and confidence.'),
+      R('The trainer was knowledgeable about the subject.'),
+      R('The trainer was able to encourage me during the class.'),
+      R("The trainer's presentation was effective."),
+      R('The trainer was able to answer the relevant questions.'),
+      R('The trainer was able to relate course contents with the latest information.'),
+      R("The trainer's appearance was neat."),
+      S('Part 3 : General'),
+      R('The course facilities / training platform provided a quality environment to support my training experience.'),
+      R('Overall, I am very satisfied with the course.'),
+      { type:'multi', text:'I will recommend this course to my co-workers / others. Which group should attend this course in the future?', required:false,
+        options:['1 (Exec 12-13)', '2 (Exec 14-15)', 'New Staff', 'Other'] },
+      { type:'long', text:'Please leave your comment or suggestion for any improvement.', required:false }
+    ].map(q=> ({ id: svNewId('q'), options: [], low: '', high: '', ...q }));
   }
   function svBlankQ(type){
     const q = { id: svNewId('q'), type, text:'', required: true, options: [], low:'', high:'' };
     if(type === 'rating'){ q.low = 'Sangat lemah'; q.high = 'Cemerlang'; }
     if(type === 'single' || type === 'multi') q.options = ['Pilihan 1', 'Pilihan 2'];
-    if(type === 'long' || type === 'short') q.required = false;
+    if(type === 'long' || type === 'short' || type === 'section') q.required = false;
     return q;
   }
   function svOpenEditor(f, kind){
@@ -5643,13 +5671,15 @@
   }
   function svRenderQs(){
     const qs = svDraft.questions;
-    document.getElementById('svQCount').textContent = qs.length ? `· ${qs.length}` : '';
+    const nQ = qs.filter(q=> q.type !== 'section').length;
+    document.getElementById('svQCount').textContent = nQ ? `· ${nQ}` : '';
     const list = document.getElementById('svQList');
     if(!qs.length){ list.innerHTML = `<div class="sv-empty-q">No questions yet. Choose a type below and click “+ Add question”, or use the feedback template.</div>`; return; }
+    const nums = svQNums(qs);
     list.innerHTML = qs.map((q, i)=>`
-      <div class="sv-q" data-i="${i}">
+      <div class="sv-q${q.type === 'section' ? ' sv-q-sec' : ''}" data-i="${i}">
         <div class="sv-q-top">
-          <span class="sv-q-num">${i+1}</span>
+          <span class="sv-q-num">${q.type === 'section' ? '§' : nums[q.id]}</span>
           <select data-k="type" aria-label="Question type">${SV_TYPES.map(([v,l])=>`<option value="${v}"${v===q.type?' selected':''}>${l}</option>`).join('')}</select>
           <div class="sv-q-tools">
             <button type="button" data-act="up" title="Move up" ${i===0?'disabled':''}>↑</button>
@@ -5658,11 +5688,11 @@
             <button type="button" data-act="del" title="Delete question">🗑️</button>
           </div>
         </div>
-        <input type="text" data-k="text" maxlength="300" placeholder="Type the question" value="${escapeHtml(q.text || '')}">
+        <input type="text" data-k="text" maxlength="300" placeholder="${q.type === 'section' ? 'Section title, e.g. Part 1 : Content' : 'Type the question'}" value="${escapeHtml(q.text || '')}">
         ${q.type === 'single' || q.type === 'multi' ? `<textarea data-k="options" rows="${Math.max(3, (q.options||[]).length + 1)}" placeholder="One answer per line">${escapeHtml((q.options || []).join('\n'))}</textarea>` : ''}
         <div class="sv-q-sub">
           ${q.type === 'rating' ? `<span>1 =</span><input type="text" data-k="low" maxlength="40" value="${escapeHtml(q.low || '')}" placeholder="e.g. Sangat lemah"><span>5 =</span><input type="text" data-k="high" maxlength="40" value="${escapeHtml(q.high || '')}" placeholder="e.g. Cemerlang">` : ''}
-          <label><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>
+          ${q.type === 'section' ? '<span>Shown as a heading. Ratings under it are averaged together in the dashboard.</span>' : `<label><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>`}
         </div>
       </div>`).join('');
   }
@@ -5705,7 +5735,7 @@
   document.getElementById('svTemplateBtn').addEventListener('click', ()=>{
     if(!svDraft) return;
     const add = ()=>{ svDraft.questions = svDraft.questions.concat(svTemplate()).slice(0, 50); svRenderQs(); };
-    if(svDraft.questions.length) openConfirm('Add template questions?', 'Add the 7 standard feedback questions after the questions you already have?', add, 'Add');
+    if(svDraft.questions.length) openConfirm('Add template questions?', 'Add the standard feedback questions (3 parts, 18 questions) after the questions you already have?', add, 'Add');
     else add();
   });
   async function svSaveDraft(){
@@ -5714,12 +5744,12 @@
     const title = v('svTitleInput');
     if(title.length < 3){ showToast('Enter the form title.', true); document.getElementById('svTitleInput').focus(); return; }
     const qs = svDraft.questions.map(q=>({
-      id: q.id, type: q.type, text: String(q.text || '').trim().slice(0, 300), required: !!q.required,
+      id: q.id, type: q.type, text: String(q.text || '').trim().slice(0, 300), required: q.type !== 'section' && !!q.required,
       options: (q.type === 'single' || q.type === 'multi') ? (q.options || []).map(s=> String(s).slice(0, 120)) : [],
       low: q.type === 'rating' ? String(q.low || '').slice(0, 40) : '', high: q.type === 'rating' ? String(q.high || '').slice(0, 40) : ''
     }));
     const bad = qs.findIndex(q=> !q.text);
-    if(bad >= 0){ showToast(`Question ${bad + 1} has no text.`, true); return; }
+    if(bad >= 0){ showToast(`Item ${bad + 1} (${qs[bad].type === 'section' ? 'section heading' : 'question'}) has no text.`, true); return; }
     const badOpt = qs.findIndex(q=> (q.type === 'single' || q.type === 'multi') && q.options.length < 2);
     if(badOpt >= 0){ showToast(`Question ${badOpt + 1} needs at least 2 answers to choose from.`, true); return; }
     const data = {
@@ -5758,7 +5788,7 @@
     'sangat tidak setuju','tidak setuju','kurang setuju','tidak pasti','neutral','neutral/tidak pasti','sederhana','setuju','sangat setuju',
     'strongly disagree','disagree','somewhat disagree','neither agree nor disagree','neither','agree','somewhat agree','strongly agree',
     'sangat lemah','lemah','kurang memuaskan','memuaskan','baik','sangat baik','cemerlang','sangat memuaskan','tidak memuaskan','sangat tidak memuaskan',
-    'very poor','poor','fair','average','good','very good','excellent','very dissatisfied','dissatisfied','satisfied','very satisfied'
+    'very poor','poor','fair','average','good','very good','excellent','very dissatisfied','dissatisfied','satisfied','very satisfied','satisfactory','unsatisfactory','very satisfactory','neutral / satisfactory','tidak pasti / neutral'
   ];
   function svNorm(s){ return String(s == null ? '' : s).replace(/[ \t]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   function svIsScaleWord(s){
@@ -5776,7 +5806,7 @@
   }
   function svInlineScale(text){
     // "1 = Sangat tidak setuju ... 5 = Sangat setuju" or "Sangat Tidak Setuju | Tidak Setuju | ... "
-    const m = /\b1\s*[=:\-–]\s*([^,;|\d]+?)\s*(?:[,;|]|\s2\b|$)[\s\S]*?\b5\s*[=:\-–]\s*([^,;|\d]+)/i.exec(text);
+    const m = /\b1\s*[=:\-–]\s*([^,;|\d]+?)\s*(?:[,;|]|\s2\b|$)[\s\S]*?\b5\s*[=:\-–]\s*([^,;|.\d]+)/i.exec(text);
     if(m) return { low: svNorm(m[1]).replace(/[.,;]$/, ''), high: svNorm(m[2]).replace(/[.,;]$/, ''), exact: true };
     const parts = text.split(/\s*(?:\||\/|\t|\s{2,})\s*/);
     return svScaleOf(parts);
@@ -5811,11 +5841,20 @@
     const push = q => { if(q && q.text && qs.length < 50) qs.push(q); };
     const startQ = (text, extra) => { push(cur); cur = { text: svCleanQ(text).slice(0, 300), options: [], fromRow: false, ...(extra || {}) }; };
 
+    const SEC_RE = /^(part|bahagian|section|seksyen|sesi)\s*([0-9]{1,2}|[A-H]|[ivx]{1,4})\b\s*[:.\-–]?\s*/i;
+    const startSection = text=>{ push(cur); cur = null; push({ text: svNorm(text).replace(/\s*:\s*/, ' : ').slice(0, 300), options: [], section: true }); };
     items.forEach(it=>{
+      if(it.t === 'row'){
+        const cells0 = (it.cells || []).map(svNorm);
+        const filled0 = cells0.filter(Boolean);
+        if(filled0.length === 1) it = { t:'p', text: filled0[0] };
+      }
       if(it.t === 'row'){
         const cells = (it.cells || []).map(svNorm);
         const filled = cells.filter(Boolean);
         if(!filled.length) return;
+        // "☐ | answer" rows are answer choices of the question above
+        if(cur && /^[☐□○❑◻■●✓✔]$/.test(filled[0]) && filled[1]){ cur.options.push(filled[1].replace(/\s*[:：]?\s*_{2,}.*$/, '').trim().slice(0, 120)); return; }
         const scaleCells = filled.filter(c=> svIsScaleWord(c) || svIsScaleNum(c));
         const otherCells = filled.filter(c=> !(svIsScaleWord(c) || svIsScaleNum(c)));
         const sc = svScaleOf(scaleCells);
@@ -5837,6 +5876,7 @@
       const sc = svInlineScale(raw);
       if(sc && (sc.low || sc.high) && !/[?]$/.test(raw) && raw.split(/\s+/).length <= 30){ scale = sc; if(sc.exact || SV_SKIP_RE.test(raw) || svScaleOf(raw.split(/\s*(?:\||\/|\t|\s{2,})\s*/))) return; }
       if(svIsIdentLine(raw)) return;
+      if(SEC_RE.test(raw) && raw.length <= 90 && !/[?]$/.test(raw)){ startSection(raw); return; }
       if(svLooksHeading(raw)){ push(cur); cur = null; return; }
       const words = raw.split(/\s+/).length;
       const bareOpt = cur && !cur.fromRow && /[?:]$/.test(cur.text) && !SV_LONG_RE.test(cur.text) && !SV_YESNO_START.test(cur.text)
@@ -5855,7 +5895,9 @@
     });
     push(cur);
 
-    return qs.map(q=>{
+    while(qs.length && qs[qs.length - 1].section) qs.pop();
+    return qs.filter((q, k)=> !(q.section && qs[k + 1] && qs[k + 1].section)).map(q=>{
+      if(q.section) return { type:'section', text: q.text, required:false, options:[], low:'', high:'' };
       let text = q.text.replace(/\s*\((ya|yes)\s*\/\s*(tidak|no)\)\s*$/i, ()=>{ q.yn = true; return ''; })
                        .replace(/\s*\(\s*1\s*[-–]\s*5\s*\)\s*$/i, ()=>{ q.r15 = true; return ''; }).trim();
       const opts = q.options.filter(Boolean);
@@ -5866,6 +5908,7 @@
       else if(q.r15){ out.type = 'rating'; }
       else if(optScale){ out.type = 'rating'; if(optScale.low || optScale.high){ out.low = optScale.low; out.high = optScale.high; } }
       else if(opts.length >= 2){ out.type = SV_MULTI_HINT.test(text) ? 'multi' : 'single'; out.options = opts.slice(0, 30); }
+      else if(q.fromRow && scale && !/[?]$/.test(text)){ out.type = 'rating'; }
       else if(SV_LONG_RE.test(text) && !SV_RATE_HINT.test(text)){ out.type = 'long'; out.required = false; }
       else if(SV_YESNO_START.test(text) && !q.fromRow){ out.type = 'yesno'; }
       else if(q.fromRow || scale || SV_RATE_HINT.test(text) || !/[?]$/.test(text)){ out.type = 'rating'; }
@@ -6123,9 +6166,22 @@
     const qs = f.questions || [];
     if(!qs.length){ dash.innerHTML = ''; return; }
     const named = f.identity !== 'anon';
+    const nums = svQNums(qs);
+    const secAvg = (si)=>{
+      let sum = 0, n = 0;
+      for(let k = si + 1; k < qs.length && qs[k].type !== 'section'; k++){
+        if(qs[k].type !== 'rating') continue;
+        rows.forEach(r=>{ const v = Number(r.answers && r.answers[qs[k].id]); if(v >= 1 && v <= 5){ sum += v; n++; } });
+      }
+      return n ? sum / n : null;
+    };
     dash.innerHTML = qs.map((q, i)=>{
+      if(q.type === 'section'){
+        const a = secAvg(i);
+        return `<div class="sv-sec-h"><span>${escapeHtml(q.text || '')}</span>${a != null ? `<b>${a.toFixed(1)} <small>/ 5 average</small></b>` : ''}</div>`;
+      }
       const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
-      const head = `<div class="sv-qcard-k">Q${i+1} · ${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)} · ${vals.length} answer${vals.length===1?'':'s'}</div><h4>${escapeHtml(q.text || '')}</h4>`;
+      const head = `<div class="sv-qcard-k">Q${nums[q.id]} · ${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)} · ${vals.length} answer${vals.length===1?'':'s'}</div><h4>${escapeHtml(q.text || '')}</h4>`;
       if(!vals.length) return `<div class="sv-qcard">${head}<p class="sv-none">No answers yet.</p></div>`;
       if(q.type === 'rating'){
         const nums = vals.map(Number).filter(v=> v >= 1 && v <= 5);
@@ -6194,13 +6250,15 @@
   /* ---------- Excel ---------- */
   document.getElementById('svExportBtn').addEventListener('click', async ()=>{
     const f = svCurrent(); if(!f) return;
-    const qs = f.questions || [];
+    const allQs = f.questions || [];
+    const qs = allQs.filter(q=> q.type !== 'section');
+    const nums = svQNums(allQs);
     const rows = svResponses.slice().sort((a,b)=> (svAtDate(a)||0) - (svAtDate(b)||0));
     const named = f.identity !== 'anon';
     const fixedCols = named ? ['Bil.', 'Masa', 'Nama', 'Kategori', 'No. pekerja', 'Jabatan / Unit', 'Syarikat / Organisasi', 'Jawatan', 'No. Telefon'] : ['Bil.', 'Masa'];
     const sh = XL.sheet('Responses', { cols: fixedCols.map((c,i)=> i === 0 ? 6 : 20).concat(qs.map(q=> q.type === 'long' ? 48 : q.type === 'rating' ? 14 : 26)), freeze:{ col:0, row:3 }, tab:'FF0B1F4D' });
     sh.set(0, 0, f.title || 'Responses', 'title');
-    sh.row(2, 0, fixedCols.concat(qs.map((q,i)=> `Q${i+1}. ${q.text}`)), 'hdr');
+    sh.row(2, 0, fixedCols.concat(qs.map(q=> `Q${nums[q.id]}. ${q.text}`)), 'hdr');
     rows.forEach((r, i)=>{
       const d = svAtDate(r);
       const base = [i + 1, d ? d.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }) : ''];
@@ -6214,10 +6272,11 @@
     sum.row(3, 0, ['Average rating (all rating questions)', svAvgRating(f, rows) == null ? '' : Number(svAvgRating(f, rows).toFixed(2))], ['key', 'num']);
     let r0 = 5;
     sum.row(r0++, 0, ['Question / answer', 'Type', 'Count', '%'], 'hdr');
-    qs.forEach((q, i)=>{
+    allQs.forEach(q=>{
+      if(q.type === 'section'){ sum.row(r0++, 0, [q.text, '', '', ''], ['cat', 'cat', 'cat', 'cat']); return; }
       const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
       const extra = q.type === 'rating' && vals.length ? ` — average ${(vals.map(Number).reduce((s,v)=> s + v, 0) / vals.length).toFixed(2)}` : '';
-      sum.row(r0++, 0, [`Q${i+1}. ${q.text}${extra}`, SV_TYPE_LABEL[q.type] || q.type, vals.length, ''], ['key', 'txt', 'num', 'txt']);
+      sum.row(r0++, 0, [`Q${nums[q.id]}. ${q.text}${extra}`, SV_TYPE_LABEL[q.type] || q.type, vals.length, ''], ['key', 'txt', 'num', 'txt']);
       let opts = null;
       if(q.type === 'rating') opts = ['5','4','3','2','1'];
       else if(q.type === 'yesno') opts = ['Ya','Tidak'];
@@ -6552,9 +6611,11 @@
   }
   function renderQuestions(){
     const wrap = $('spQuestions'); wrap.innerHTML = '';
-    (form.questions || []).forEach((q, i)=>{
+    let qn = 0;
+    (form.questions || []).forEach(q=>{
+      if(q.type === 'section'){ wrap.appendChild(el('h3', 'sv-pq-sec', q.text)); return; }
       const box = el('div', 'sv-pq'); box.dataset.q = q.id;
-      const t = el('p', 'sv-pq-t', `${i + 1}. ${q.text}`);
+      const t = el('p', 'sv-pq-t', `${++qn}. ${q.text}`);
       if(q.required){ const r = el('span', 'req', '*'); r.setAttribute('aria-label', 'wajib'); t.appendChild(r); }
       box.appendChild(t);
       if(q.type === 'rating'){
@@ -6595,6 +6656,7 @@
     const out = {};
     let firstBad = null, nBad = 0;
     (form.questions || []).forEach(q=>{
+      if(q.type === 'section') return;
       let v = answers[q.id];
       if(typeof v === 'string') v = v.trim();
       const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
