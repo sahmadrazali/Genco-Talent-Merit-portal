@@ -848,6 +848,76 @@
   .hd-match-sub{ font-size:13px; color:var(--text-muted); }
   .hd-link{ appearance:none; border:0; background:none; color:var(--accent); font:inherit; font-size:13px; font-weight:700; cursor:pointer; padding:6px 2px; white-space:nowrap; }
   #hadirScreen [hidden]{ display:none !important; }
+  /* ---------- Feedback & Survey ---------- */
+  .sv-edit-grid{ display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr); gap:16px; align-items:start; }
+  @media (max-width:960px){ .sv-edit-grid{ grid-template-columns:1fr; } }
+  .sv-card-h{ font-size:15px; font-weight:800; margin:0 0 14px; color:var(--text); }
+  .sv-textarea{ width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--bg); color:var(--text); font:inherit; font-size:13.5px; resize:vertical; }
+  .sv-q-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .sv-q-count{ font-weight:600; color:var(--text-muted); font-size:13px; }
+  .sv-q{ border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:12px; background:var(--surface-2); }
+  .sv-q-top{ display:flex; gap:10px; align-items:center; margin-bottom:10px; }
+  .sv-q-num{ width:28px; height:28px; flex:none; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .sv-q-top select{ height:34px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); padding:0 8px; font-size:13px; }
+  .sv-q-tools{ margin-left:auto; display:flex; gap:4px; }
+  .sv-q-tools button{ appearance:none; border:0; background:none; cursor:pointer; color:var(--text-muted); font-size:15px; width:32px; height:32px; border-radius:8px; }
+  .sv-q-tools button:hover{ background:var(--fill); color:var(--text); }
+  .sv-q-tools button:disabled{ opacity:.3; cursor:default; }
+  .sv-q input[type=text], .sv-q textarea{ width:100%; padding:9px 11px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13.5px; }
+  .sv-q textarea{ resize:vertical; margin-top:8px; }
+  .sv-q-sub{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px; font-size:12.5px; color:var(--text-muted); }
+  .sv-q-sub input[type=text]{ width:auto; flex:1; min-width:120px; }
+  .sv-q-sub label{ display:flex; align-items:center; gap:6px; font-weight:600; }
+  .sv-add-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sv-add-row select{ height:34px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); padding:0 8px; font-size:13px; }
+  .sv-empty-q{ text-align:center; color:var(--text-muted); font-size:13.5px; padding:24px 10px; border:1.5px dashed var(--border); border-radius:16px; margin-bottom:12px; }
+  .sv-kpi-row{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .sv-kpi-row > div{ background:var(--surface-2); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:4px; }
+  .sv-kpi-row .v{ font-size:26px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
+  .sv-kpi-row .l{ font-size:12px; color:var(--text-muted); font-weight:600; }
+  .sv-dash-h{ font-size:17px; font-weight:800; margin:24px 0 12px; color:var(--text); }
+  .sv-dash{ display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:16px; }
+  .sv-qcard{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); min-width:0; }
+  .sv-qcard.wide{ grid-column:1 / -1; }
+  .sv-qcard-k{ font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+  .sv-qcard h4{ font-size:14.5px; line-height:1.35; margin:4px 0 12px; color:var(--text); font-weight:700; }
+  .sv-big{ display:flex; align-items:baseline; gap:8px; margin-bottom:12px; }
+  .sv-big b{ font-size:32px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .sv-big span{ font-size:13px; color:var(--text-muted); }
+  .sv-bars{ display:grid; gap:8px; }
+  .sv-bar{ display:grid; grid-template-columns:minmax(64px,38%) 1fr 74px; gap:10px; align-items:center; font-size:13px; color:var(--text); }
+  .sv-bar .lbl{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sv-bar .trk{ height:12px; background:var(--fill); border-radius:0 4px 4px 0; position:relative; }
+  .sv-bar .fil{ position:absolute; left:0; top:0; bottom:0; background:var(--accent); border-radius:0 4px 4px 0; min-width:2px; }
+  .sv-bar .val{ text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); font-size:12.5px; white-space:nowrap; }
+  .sv-bar .val b{ color:var(--text); }
+  .sv-bar:hover .fil{ filter:brightness(1.12); }
+  .sv-texts{ list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:320px; overflow:auto; }
+  .sv-texts li{ background:var(--surface-2); border-radius:12px; padding:10px 12px; font-size:13.5px; color:var(--text); white-space:pre-wrap; word-break:break-word; }
+  .sv-texts li small{ display:block; color:var(--text-muted); font-size:11.5px; margin-top:4px; white-space:normal; }
+  .sv-none{ color:var(--text-muted); font-size:13px; }
+  .sv-kind{ display:inline-block; padding:2px 9px; border-radius:100px; font-size:11.5px; font-weight:700; white-space:nowrap; background:var(--accent-soft); color:var(--accent); }
+  .sv-kind.survey{ background:var(--fill); color:var(--text); }
+  /* public form questions */
+  .sv-pq{ margin-bottom:22px; }
+  .sv-pq-t{ font-size:15px; font-weight:700; color:var(--text); margin:0 0 10px; line-height:1.4; }
+  .sv-pq-t .req{ color:var(--critical); margin-left:2px; }
+  .sv-rate{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .sv-rate button, .sv-opt{ appearance:none; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); border-radius:12px; font:inherit; cursor:pointer; }
+  .sv-rate button{ height:48px; font-size:17px; font-weight:800; }
+  .sv-rate button[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent); color:#fff; }
+  .sv-rate-ends{ display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--text-muted); margin-top:6px; }
+  .sv-opts{ display:grid; gap:8px; }
+  .sv-opts.two{ grid-template-columns:1fr 1fr; }
+  .sv-opt{ display:flex; align-items:center; gap:10px; padding:12px 14px; text-align:left; font-size:15px; font-weight:600; min-height:48px; }
+  .sv-opt .mk{ width:20px; height:20px; flex:none; border:2px solid var(--border); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; }
+  .sv-opt.multi .mk{ border-radius:6px; }
+  .sv-opt[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent-soft); }
+  .sv-opt[aria-pressed="true"] .mk{ background:var(--accent); border-color:var(--accent); }
+  .sv-pq textarea{ width:100%; min-height:96px; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:16px; resize:vertical; }
+  .sv-pq textarea:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .sv-pq.bad .sv-pq-t{ color:var(--critical); }
+  .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
 <script>
@@ -961,7 +1031,51 @@
   </main>
 </div>
 
-<script>if(/^#hadir-/.test(location.hash||''))document.body.classList.add('hadir-mode');</script>
+<!-- ===================== PUBLIC FEEDBACK / SURVEY (opened from the QR / link: #survey-<id>) ===================== -->
+<div id="surveyScreen" hidden>
+  <header class="hd-top"><div class="hd-in">
+    <div class="hd-brand">TNB Genco · Talent Management</div>
+    <h1 id="spKind">Maklum Balas</h1>
+  </div></header>
+  <main class="hd-wrap">
+    <section class="hd-card" id="spHeadCard">
+      <div id="spLoading"><div class="hd-sk" style="width:70%"></div><div class="hd-sk" style="width:50%"></div></div>
+      <div id="spInfo" hidden>
+        <h2 class="hd-title" id="spTitle"></h2>
+        <ul class="hd-meta" id="spMeta"></ul>
+        <p class="sv-desc" id="spDesc" hidden></p>
+      </div>
+    </section>
+    <section class="hd-card" id="spFormCard" hidden>
+      <div class="hd-err" id="spErr" hidden></div>
+      <form id="spForm" novalidate autocomplete="off">
+        <div id="spIdentity" hidden>
+          <div class="hd-field">
+            <label for="spName">Nama <span class="hd-opt" id="spNameOpt">(pilihan)</span></label>
+            <input id="spName" autocomplete="name" maxlength="120">
+          </div>
+          <div class="hd-field">
+            <label for="spStaff">No. pekerja <span class="hd-opt">(pilihan)</span></label>
+            <input id="spStaff" inputmode="numeric" maxlength="12">
+          </div>
+        </div>
+        <div id="spQuestions"></div>
+        <button class="hd-btn" id="spSubmit" type="submit">Hantar</button>
+      </form>
+      <p class="hd-note" id="spNote"></p>
+    </section>
+    <section class="hd-card" id="spStateCard" hidden>
+      <div class="hd-state">
+        <div class="hd-ic" id="spIc"></div>
+        <h2 id="spStateTitle"></h2>
+        <p id="spStateText"></p>
+      </div>
+      <button class="hd-btn hd-sec" id="spAgain" type="button" hidden>Hantar respons lain</button>
+    </section>
+  </main>
+</div>
+
+<script>if(/^#(hadir|survey)-/.test(location.hash||''))document.body.classList.add('hadir-mode');</script>
 <div id="loginScreen">
   <div class="login-wrap">
     <div class="login-art" aria-hidden="true">
@@ -1015,6 +1129,7 @@
         <button class="tab-btn nav-item" data-tab="markentry" type="button"><span class="ios-ic" style="--ic:#28a745" data-icon="pencil" data-size="18"></span><span class="nav-text"><span class="nav-label">Mark Entry</span><span class="nav-sub">Record marks for each talent</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item" data-tab="manageprogram" type="button"><span class="ios-ic" style="--ic:#00a2c7" data-icon="grid" data-size="18"></span><span class="nav-text"><span class="nav-label">Manage Program</span><span class="nav-sub">Add, edit or remove programs</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item admin-only" data-tab="attendance" type="button"><span class="ios-ic" style="--ic:#ff2d55" data-icon="calendar" data-size="18"></span><span class="nav-text"><span class="nav-label">Attendance</span><span class="nav-sub">QR sign-in for GT &amp; outside participants</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
+        <button class="tab-btn nav-item admin-only" data-tab="survey" type="button"><span class="ios-ic" style="--ic:#5856d6" data-icon="megaphone" data-size="18"></span><span class="nav-text"><span class="nav-label">Feedback &amp; Survey</span><span class="nav-sub">QR forms and a live dashboard</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item" data-tab="directory" type="button"><span class="ios-ic" style="--ic:#af52de" data-icon="users" data-size="18"></span><span class="nav-text"><span class="nav-label">Talent Directory</span><span class="nav-sub">Search, filter & export to Excel</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
       </div>
       <p class="dr-label">Reference</p>
@@ -1355,6 +1470,140 @@
     </div>
   </section>
 
+  <!-- ===================== FEEDBACK & SURVEY (QR forms + dashboard) ===================== -->
+  <section class="panel" id="panel-survey">
+    <div id="svListView">
+      <div class="section-head">
+        <div>
+          <h2>Feedback &amp; Survey</h2>
+          <p>Build a feedback or survey form, share its QR code or link, and watch the answers come in. Anyone can answer on their phone — no login needed.</p>
+        </div>
+        <div class="att-head-actions">
+          <button class="btn admin-only" id="svNewSurveyBtn" type="button">+ New survey</button>
+          <button class="btn btn-primary admin-only" id="svNewFeedbackBtn" type="button">+ New feedback</button>
+        </div>
+      </div>
+      <p class="empty-note" id="svNotice" hidden></p>
+      <div class="kpi-grid" id="svKpis"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Form</th>
+              <th>Type</th>
+              <th>Linked program</th>
+              <th class="num">Responses</th>
+              <th class="num">Avg rating</th>
+              <th>Status</th>
+              <th class="actionscol">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="svFormsBody"></tbody>
+        </table>
+      </div>
+      <p class="result-count" id="svFormsCount"></p>
+    </div>
+
+    <!-- form builder -->
+    <div id="svEditView" hidden>
+      <div class="section-head">
+        <div>
+          <button class="btn btn-ghost btn-sm" id="svEditBackBtn" type="button">← All forms</button>
+          <h2 id="svEditHeading" style="margin-top:6px;">New feedback form</h2>
+          <p>Questions can be added or changed any time. Changing a question after people have answered may make its old answers harder to read in the dashboard.</p>
+        </div>
+        <div class="att-head-actions">
+          <button class="btn" id="svEditCancelBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="svEditSaveBtn" type="button">Save form</button>
+        </div>
+      </div>
+      <div class="sv-edit-grid">
+        <div class="card">
+          <h3 class="sv-card-h">Form details</h3>
+          <div class="field">
+            <label for="svTitleInput">Title</label>
+            <input type="text" id="svTitleInput" maxlength="150" placeholder="e.g. Maklum Balas — Genco Talent Program Modul 1">
+          </div>
+          <div class="field">
+            <label for="svKindSelect">Type</label>
+            <select id="svKindSelect">
+              <option value="feedback">Feedback (after a program)</option>
+              <option value="survey">Survey</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="svDescInput">Note to respondents (optional)</label>
+            <textarea id="svDescInput" class="sv-textarea" maxlength="600" rows="3" placeholder="e.g. Terima kasih kerana hadir. Maklum balas anda membantu kami menambah baik program."></textarea>
+          </div>
+          <div class="field">
+            <label for="svEventSelect">Linked attendance program (optional)</label>
+            <select id="svEventSelect"></select>
+            <p class="att-hint">Shows the response rate against the people who signed in.</p>
+          </div>
+          <div class="field">
+            <label for="svIdentitySelect">Ask for name?</label>
+            <select id="svIdentitySelect">
+              <option value="anon">No — anonymous</option>
+              <option value="optional">Yes — name &amp; staff no. optional</option>
+              <option value="required">Yes — name required</option>
+            </select>
+          </div>
+          <label class="att-check"><input type="checkbox" id="svOpenInput" checked> Accepting responses</label>
+        </div>
+        <div class="card">
+          <div class="sv-q-head">
+            <h3 class="sv-card-h">Questions <span class="sv-q-count" id="svQCount"></span></h3>
+            <button class="btn btn-sm" id="svTemplateBtn" type="button">Use feedback template</button>
+          </div>
+          <div id="svQList"></div>
+          <div class="sv-add-row">
+            <select id="svAddType" aria-label="Question type"></select>
+            <button class="btn btn-primary btn-sm" id="svAddQBtn" type="button">+ Add question</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QR + dashboard -->
+    <div id="svDetailView" hidden>
+      <div class="section-head">
+        <div>
+          <button class="btn btn-ghost btn-sm" id="svBackBtn" type="button">← All forms</button>
+          <h2 id="svDetailTitle" style="margin-top:6px;">Form</h2>
+          <p id="svDetailMeta"></p>
+        </div>
+        <div class="att-head-actions">
+          <button class="btn" id="svEditBtn" type="button">✏️ Edit questions</button>
+          <button class="btn" id="svToggleBtn" type="button">Stop responses</button>
+          <button class="btn btn-primary" id="svExportBtn" type="button"><span data-icon="download" data-size="16"></span>Excel</button>
+        </div>
+      </div>
+
+      <div class="att-grid" id="svGrid">
+        <div class="card att-qr-card">
+          <div class="att-qr-box" id="svQrBox"><span class="att-qr-wait">Making QR code…</span></div>
+          <div class="att-link-row">
+            <input type="text" id="svLinkInput" readonly aria-label="Form link">
+            <button class="btn btn-sm" id="svCopyBtn" type="button">Copy link</button>
+          </div>
+          <div class="att-qr-actions">
+            <button class="btn btn-sm" id="svQrPngBtn" type="button"><span data-icon="download" data-size="14"></span>QR image</button>
+            <button class="btn btn-sm" id="svQrFullBtn" type="button">⤢ Full screen</button>
+            <button class="btn btn-sm" id="svPosterBtn" type="button">🖨️ Print QR poster</button>
+            <a class="btn btn-sm" id="svOpenFormBtn" href="#" target="_blank" rel="noopener">Open form ↗</a>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sv-kpi-row" id="svDetailKpis"></div>
+          <p class="att-hint" id="svDetailHint"></p>
+        </div>
+      </div>
+
+      <h3 class="sv-dash-h">Dashboard</h3>
+      <div class="sv-dash" id="svDash"></div>
+    </div>
+  </section>
+
   <!-- ===================== DIRECTORY ===================== -->
   <section class="panel" id="panel-directory">
     <div class="section-head">
@@ -1687,11 +1936,11 @@
 <!-- Attendance: full-screen QR for projecting at the venue -->
 <div class="att-qr-full" id="attQrFull" hidden role="dialog" aria-modal="true" aria-label="QR code, full screen">
   <div class="bar"><button type="button" id="attQrZoomOut" aria-label="Smaller">−</button><button type="button" id="attQrZoomIn" aria-label="Larger">+</button><button type="button" id="attQrFullClose">✕ Close</button></div>
-  <div class="k">Senarai Kehadiran · Attendance</div>
+  <div class="k" id="attQrFullKicker">Senarai Kehadiran · Attendance</div>
   <h2 id="attQrFullTitle"></h2>
   <div class="m" id="attQrFullMeta"></div>
   <div id="attQrFullBox"></div>
-  <div class="s">Imbas untuk daftar kehadiran</div>
+  <div class="s" id="attQrFullCta">Imbas untuk daftar kehadiran</div>
   <div class="u" id="attQrFullLink"></div>
 </div>
 
@@ -2084,6 +2333,7 @@
       if(btn.dataset.tab === 'overview') renderOverview();
       if(btn.dataset.tab === 'settings') renderSettingsInfo();
       if(btn.dataset.tab === 'attendance') renderAttendance();
+      if(btn.dataset.tab === 'survey'){ renderSurveys(); if(!svOpenId && !svDraft) svLoadStats(); }
       window.scrollTo({ top:0, behavior:'smooth' });
     });
   });
@@ -2579,7 +2829,7 @@
 
   async function onFirebaseUser(user){
     if(!user){
-      stopRoles(); stopYearSubscriptions(); stopAttendance();
+      stopRoles(); stopYearSubscriptions(); stopAttendance(); stopSurveys();
       currentUser = null; users = [];
       document.getElementById('userPill').hidden = true;
       document.getElementById('logoutBtn').hidden = true;
@@ -2607,7 +2857,7 @@
     if(!role.owner && user.displayName && !role.displayName) me.displayName = user.displayName;
     setCurrentUser(me);
     subscribeToYear(currentYear, { resetFirst: true });
-    startAttendance();
+    startAttendance(); startSurveys();
     stopRoles();
     if(me.role === 'admin'){
       unsubRoles = db.collection('roles').onSnapshot(snap=>{
@@ -2616,7 +2866,7 @@
         const mine = users.find(u=>u.id === email);
         if(mine && currentUser && (mine.role !== currentUser.role || mine.displayName !== currentUser.displayName)){
           currentUser = { ...currentUser, role: mine.role, displayName: mine.displayName };
-          applyRoleUI(); renderAll(); startAttendance();
+          applyRoleUI(); renderAll(); startAttendance(); startSurveys();
         }
         renderUsers();
       }, err=>{ console.warn('roles snapshot error', err); });
@@ -4692,6 +4942,7 @@
     if(isAdminUser()) renderUsers(); else document.getElementById('usersBody').innerHTML = '';
     if(document.getElementById('panel-settings').classList.contains('active')) renderSettingsInfo();
     if(typeof renderAttendance === 'function' && attOpenId) renderAttDetail();
+    if(typeof svRenderDetail === 'function' && svOpenId) svRenderDetail();
   }
 
   /* ============================================================
@@ -4969,21 +5220,26 @@
     attQrZoom = Math.max(30, Math.min(92, v));
     document.getElementById('attQrFull').style.setProperty('--qrsz', `min(${attQrZoom}vh, 94vw)`);
   }
-  async function openAttQrFull(){
-    const ev = attCurrentEvent(); if(!ev) return;
-    const link = attLink(ev);
+  async function openQrFull(info){
     const ov = document.getElementById('attQrFull');
-    document.getElementById('attQrFullTitle').textContent = ev.title || '';
-    document.getElementById('attQrFullMeta').textContent = [attWhen(ev), ev.venue].filter(Boolean).join(' · ');
-    document.getElementById('attQrFullLink').textContent = link;
+    document.getElementById('attQrFullKicker').textContent = info.kicker || '';
+    document.getElementById('attQrFullTitle').textContent = info.title || '';
+    document.getElementById('attQrFullMeta').textContent = info.meta || '';
+    document.getElementById('attQrFullCta').textContent = info.cta || '';
+    document.getElementById('attQrFullLink').textContent = info.link;
     const box = document.getElementById('attQrFullBox');
     box.innerHTML = '<span class="att-qr-wait">Making QR code…</span>';
     setAttQrZoom(attQrZoom);
     ov.hidden = false;
     try{ if(ov.requestFullscreen) await ov.requestFullscreen(); }catch(e){}
-    try{ const cv = await makeQrCanvas(link, 1200); box.innerHTML = ''; box.appendChild(cv); }
+    try{ const cv = await makeQrCanvas(info.link, 1200); box.innerHTML = ''; box.appendChild(cv); }
     catch(e){ box.innerHTML = '<span class="att-qr-wait">The QR code could not load. Check your internet connection.</span>'; }
   }
+  function attQrInfo(ev){
+    return { kicker:'Senarai Kehadiran · Attendance', title: ev.title || '', meta: [attWhen(ev), ev.venue].filter(Boolean).join(' · '),
+      link: attLink(ev), cta:'Imbas untuk daftar kehadiran', cta2:'Scan to sign in · Peserta GT & peserta luar' };
+  }
+  function openAttQrFull(){ const ev = attCurrentEvent(); if(ev) openQrFull(attQrInfo(ev)); }
   function closeAttQrFull(){
     document.getElementById('attQrFull').hidden = true;
     if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
@@ -5014,15 +5270,14 @@
       cv.toBlob(blob=>{ if(blob) saveFile(blob, `QR-${slug(ev.title || 'attendance')}.png`); }, 'image/png');
     }catch(e){ showToast('The QR code could not load. Check your internet connection.', true); }
   });
-  document.getElementById('attPosterBtn').addEventListener('click', async ()=>{
-    const ev = attCurrentEvent(); if(!ev) return;
+  async function printQrPoster(info){
     const w = window.open('', '_blank');
     if(!w){ showToast('Allow pop-ups for this site to print the poster.', true); return; }
     let img = '';
-    try{ img = (await makeQrCanvas(attLink(ev), 1000)).toDataURL('image/png'); }
+    try{ img = (await makeQrCanvas(info.link, 1000)).toDataURL('image/png'); }
     catch(e){ w.close(); showToast('The QR code could not load. Check your internet connection.', true); return; }
     const esc = escapeHtml;
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR kehadiran — ${esc(ev.title || '')}</title>
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR — ${esc(info.title || '')}</title>
       <style>
         @page{ size:A4; margin:16mm; }
         *{ box-sizing:border-box; } body{ margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#0b1f4d; text-align:center; }
@@ -5034,17 +5289,18 @@
         .s2{ font-size:15px; color:#33415e; margin:6px 0 0; }
         .u{ font-size:12px; color:#5d6882; word-break:break-all; margin-top:8mm; }
       </style></head><body>
-      <div class="k">Senarai Kehadiran · Attendance</div>
-      <h1>${esc(ev.title || '')}</h1>
-      <div class="m">${esc(attWhen(ev))}${ev.venue ? '<br>' + esc(ev.venue) : ''}</div>
+      <div class="k">${esc(info.kicker || '')}</div>
+      <h1>${esc(info.title || '')}</h1>
+      <div class="m">${esc(info.meta || '')}</div>
       <img src="${img}" alt="QR code">
-      <p class="s">Imbas untuk daftar kehadiran</p>
-      <p class="s2">Scan to sign in · Peserta GT &amp; peserta luar</p>
-      <div class="u">${esc(attLink(ev))}</div>
+      <p class="s">${esc(info.cta || '')}</p>
+      <p class="s2">${esc(info.cta2 || '')}</p>
+      <div class="u">${esc(info.link)}</div>
       <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
       </body></html>`);
     w.document.close();
-  });
+  }
+  document.getElementById('attPosterBtn').addEventListener('click', ()=>{ const ev = attCurrentEvent(); if(ev) printQrPoster(attQrInfo(ev)); });
 
   /* ---------- open / close, edit, delete ---------- */
   document.getElementById('attBackBtn').addEventListener('click', ()=>{ stopAttCheckins(); showAttList(); renderAttendance(); });
@@ -5157,6 +5413,451 @@
     const ok = await saveFile(blob, `Kehadiran-${slug(ev.title || 'program')}-${ev.date || ''}.xlsx`);
     if(ok) showToast('Attendance list downloaded.');
   }
+
+  /* ============================================================
+     FEEDBACK & SURVEY — forms with a QR code / link (#survey-<id>)
+     that anyone answers without logging in, plus a dashboard.
+       fb_forms/{id}                 form + questions (admins write)
+       fb_forms/{id}/responses/{id}  one per answer sheet
+  ============================================================ */
+  var SV_COL = 'fb_forms';
+  var SV_TYPES = [
+    ['rating', 'Rating 1–5'],
+    ['single', 'Multiple choice — one answer'],
+    ['multi',  'Checkboxes — many answers'],
+    ['yesno',  'Yes / No'],
+    ['short',  'Short answer'],
+    ['long',   'Long answer']
+  ];
+  var SV_TYPE_LABEL = Object.fromEntries(SV_TYPES);
+  var svForms = [], svUnsub = null, svLoaded = false, svError = '';
+  var svStats = {};                 // form id -> { n, avg } for the list
+  var svResponses = [], svRespUnsub = null, svOpenId = null, svQrFor = null, svAttendees = null;
+  var svDraft = null, svEditingId = null;
+
+  function svResponsesCol(id){ return SV_COL + '/' + id + '/responses'; }
+  function svLink(f){ return location.origin + location.pathname + '#survey-' + f.id; }
+  function svNewId(p){ return (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function svStopResponses(){ if(svRespUnsub){ try{ svRespUnsub(); }catch(e){} svRespUnsub = null; } svResponses = []; svAttendees = null; }
+  function svShow(view){
+    document.getElementById('svListView').hidden = view !== 'list';
+    document.getElementById('svEditView').hidden = view !== 'edit';
+    document.getElementById('svDetailView').hidden = view !== 'detail';
+  }
+  function stopSurveys(){
+    if(svUnsub){ try{ svUnsub(); }catch(e){} svUnsub = null; }
+    svStopResponses();
+    svForms = []; svLoaded = false; svError = ''; svStats = {}; svOpenId = null; svDraft = null;
+    svShow('list');
+  }
+  function startSurveys(){
+    stopSurveys();
+    if(!attAvailable() || !isAdminUser()){ renderSurveys(); return; }
+    svUnsub = db.collection(SV_COL).onSnapshot(snap=>{
+      svForms = snap.docs.map(d=>({ id:d.id, ...d.data() })).sort((a,b)=> (b.createdAt||0) - (a.createdAt||0));
+      svLoaded = true; svError = '';
+      renderSurveys();
+      if(!document.getElementById('svListView').hidden) svLoadStats();
+    }, err=>{
+      console.warn('survey snapshot error', err);
+      svLoaded = true;
+      svError = (err && /permission/i.test(err.code || err.message || '')) ? 'rules' : 'other';
+      renderSurveys();
+    });
+  }
+
+  /* ---------- numbers ---------- */
+  function svRatingQs(f){ return (f.questions || []).filter(q=> q.type === 'rating'); }
+  function svAvgRating(f, rows){
+    let sum = 0, n = 0;
+    svRatingQs(f).forEach(q=> rows.forEach(r=>{ const v = Number(r.answers && r.answers[q.id]); if(v >= 1 && v <= 5){ sum += v; n++; } }));
+    return n ? sum / n : null;
+  }
+  function svFmtAvg(v){ return v == null ? '—' : v.toFixed(1); }
+  function svPct(n, d){ return d ? Math.round(n / d * 100) : 0; }
+  function svAtDate(r){ return attAtDate(r); }
+  async function svLoadStats(){
+    const todo = svForms.filter(f=> !svStats[f.id] || svStats[f.id].stale);
+    for(const f of todo){
+      try{
+        const rows = await readCollectionOnce(svResponsesCol(f.id));
+        svStats[f.id] = { n: rows.length, avg: svAvgRating(f, rows) };
+      }catch(e){ svStats[f.id] = { n: null, avg: null }; }
+    }
+    if(todo.length) renderSurveys();
+  }
+
+  /* ---------- list ---------- */
+  function renderSurveys(){
+    const body = document.getElementById('svFormsBody');
+    if(!body) return;
+    const notice = document.getElementById('svNotice');
+    let note = '';
+    if(!attAvailable()) note = 'Feedback & Survey works on the live portal on GitHub Pages (Firebase). It is not available in this copy.';
+    else if(svError === 'rules') note = 'The database refused access to Feedback & Survey. Publish the new firestore.rules in Firebase (Firestore Database → Rules), then reload this page.';
+    else if(svError) note = 'Could not load Feedback & Survey. Check your connection and reload the page.';
+    notice.hidden = !note; notice.textContent = note;
+    ['svNewFeedbackBtn','svNewSurveyBtn'].forEach(id=> document.getElementById(id).disabled = !attAvailable() || !!svError);
+    if(svOpenId){ svRenderDetail(); return; }
+    const kpis = document.getElementById('svKpis');
+    if(!attAvailable() || svError){ body.innerHTML = ''; kpis.innerHTML = ''; document.getElementById('svFormsCount').textContent = ''; return; }
+    if(!svLoaded){ body.innerHTML = `<tr><td colspan="7" class="empty-row">Loading…</td></tr>`; return; }
+
+    const known = svForms.map(f=> svStats[f.id]).filter(s=> s && s.n != null);
+    const total = known.reduce((a,s)=> a + s.n, 0);
+    const fbForms = svForms.filter(f=> f.kind === 'feedback' && svStats[f.id] && svStats[f.id].avg != null);
+    const avgAll = fbForms.length ? fbForms.reduce((a,f)=> a + svStats[f.id].avg * svStats[f.id].n, 0) / fbForms.reduce((a,f)=> a + svStats[f.id].n, 0) : null;
+    kpis.innerHTML = `
+      <div class="kpi"><div class="label">Forms</div><div class="value">${svForms.length}</div><div class="sub">${svForms.filter(f=>f.open).length} accepting responses</div></div>
+      <div class="kpi"><div class="label">Responses</div><div class="value">${known.length < svForms.length ? '…' : total}</div><div class="sub">all forms</div></div>
+      <div class="kpi accent"><div class="label">Average feedback rating</div><div class="value">${svFmtAvg(avgAll)}<span style="font-size:15px;color:var(--text-muted);font-weight:700;"> / 5</span></div><div class="sub">all rating questions, feedback forms</div></div>`;
+
+    body.innerHTML = svForms.map(f=>{
+      const st = svStats[f.id];
+      const ev = f.eventId ? attEvents.find(e=> e.id === f.eventId) : null;
+      return `<tr>
+        <td><button class="att-ev-title" type="button" data-sv-open="${escapeHtml(f.id)}">${escapeHtml(f.title || 'Untitled form')}</button></td>
+        <td><span class="sv-kind ${f.kind === 'survey' ? 'survey' : ''}">${f.kind === 'survey' ? 'Survey' : 'Feedback'}</span></td>
+        <td>${ev ? escapeHtml(ev.title || '') : '—'}</td>
+        <td class="num">${st ? (st.n == null ? '—' : st.n) : '…'}</td>
+        <td class="num">${st ? svFmtAvg(st.avg) : '…'}</td>
+        <td>${f.open ? '<span class="pill-status Pass"><span class="dot"></span>Open</span>' : '<span class="pill-status">Closed</span>'}</td>
+        <td class="actionscol"><div class="row-actions">
+          <button class="btn btn-ghost btn-sm" title="QR code & dashboard" data-sv-open="${escapeHtml(f.id)}">📊</button>
+          <button class="btn btn-ghost btn-sm" title="Edit questions" data-sv-edit="${escapeHtml(f.id)}">✏️</button>
+          <button class="btn btn-ghost btn-sm" title="Delete form" data-sv-del="${escapeHtml(f.id)}">🗑️</button>
+        </div></td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="7" class="empty-row">No forms yet. Click “+ New feedback” or “+ New survey” to start.</td></tr>`;
+    document.getElementById('svFormsCount').textContent = svForms.length ? `${svForms.length} form${svForms.length===1?'':'s'}` : '';
+    body.querySelectorAll('[data-sv-open]').forEach(b=> b.addEventListener('click', ()=> svOpenForm(b.dataset.svOpen)));
+    body.querySelectorAll('[data-sv-edit]').forEach(b=> b.addEventListener('click', ()=>{ const f = svForms.find(x=>x.id===b.dataset.svEdit); if(f) svOpenEditor(f); }));
+    body.querySelectorAll('[data-sv-del]').forEach(b=> b.addEventListener('click', ()=>{ const f = svForms.find(x=>x.id===b.dataset.svDel); if(f) svConfirmDelete(f); }));
+  }
+  function svBackToList(){
+    svStopResponses(); svOpenId = null; svDraft = null; svEditingId = null;
+    Object.values(svStats).forEach(s=> s.stale = true);
+    svShow('list'); renderSurveys(); svLoadStats();
+  }
+
+  /* ---------- builder ---------- */
+  function svTemplate(){
+    const sd = ['Sangat tidak setuju', 'Sangat setuju'];
+    return [
+      { type:'rating', text:'Secara keseluruhan, bagaimana penilaian anda terhadap program ini?', required:true, low:'Sangat lemah', high:'Cemerlang' },
+      { type:'rating', text:'Kandungan program relevan dengan tugas saya.', required:true, low:sd[0], high:sd[1] },
+      { type:'rating', text:'Fasilitator menyampaikan dengan jelas dan berkesan.', required:true, low:sd[0], high:sd[1] },
+      { type:'rating', text:'Masa, tempat dan kemudahan program adalah sesuai.', required:true, low:sd[0], high:sd[1] },
+      { type:'yesno',  text:'Adakah anda akan mengesyorkan program ini kepada rakan sekerja?', required:true },
+      { type:'long',   text:'Apakah yang paling anda suka tentang program ini?', required:false },
+      { type:'long',   text:'Cadangan penambahbaikan untuk program akan datang.', required:false }
+    ].map(q=> ({ id: svNewId('q'), options: [], low: q.low || '', high: q.high || '', ...q }));
+  }
+  function svBlankQ(type){
+    const q = { id: svNewId('q'), type, text:'', required: true, options: [], low:'', high:'' };
+    if(type === 'rating'){ q.low = 'Sangat lemah'; q.high = 'Cemerlang'; }
+    if(type === 'single' || type === 'multi') q.options = ['Pilihan 1', 'Pilihan 2'];
+    if(type === 'long' || type === 'short') q.required = false;
+    return q;
+  }
+  function svOpenEditor(f, kind){
+    svStopResponses();
+    svEditingId = f ? f.id : null;
+    svOpenId = null;
+    svDraft = f ? JSON.parse(JSON.stringify({ title:f.title||'', kind:f.kind||'feedback', description:f.description||'', eventId:f.eventId||'', identity:f.identity||'anon', open:!!f.open, questions:f.questions||[] }))
+                : { title:'', kind: kind || 'feedback', description:'', eventId:'', identity: 'anon', open:true, questions: kind === 'survey' ? [] : svTemplate() };
+    document.getElementById('svEditHeading').textContent = f ? 'Edit form' : (svDraft.kind === 'survey' ? 'New survey' : 'New feedback form');
+    document.getElementById('svTitleInput').value = svDraft.title;
+    document.getElementById('svKindSelect').value = svDraft.kind;
+    document.getElementById('svDescInput').value = svDraft.description;
+    const es = document.getElementById('svEventSelect');
+    es.innerHTML = `<option value="">— None —</option>` + attEvents.map(e=> `<option value="${escapeHtml(e.id)}">${escapeHtml((e.title || 'Untitled') + (e.date ? ' · ' + e.date : ''))}</option>`).join('');
+    es.value = attEvents.some(e=> e.id === svDraft.eventId) ? svDraft.eventId : '';
+    document.getElementById('svIdentitySelect').value = svDraft.identity;
+    document.getElementById('svOpenInput').checked = svDraft.open;
+    svRenderQs();
+    svShow('edit');
+    window.scrollTo({ top:0, behavior:'smooth' });
+    setTimeout(()=> document.getElementById('svTitleInput').focus(), 60);
+  }
+  function svRenderQs(){
+    const qs = svDraft.questions;
+    document.getElementById('svQCount').textContent = qs.length ? `· ${qs.length}` : '';
+    const list = document.getElementById('svQList');
+    if(!qs.length){ list.innerHTML = `<div class="sv-empty-q">No questions yet. Choose a type below and click “+ Add question”, or use the feedback template.</div>`; return; }
+    list.innerHTML = qs.map((q, i)=>`
+      <div class="sv-q" data-i="${i}">
+        <div class="sv-q-top">
+          <span class="sv-q-num">${i+1}</span>
+          <select data-k="type" aria-label="Question type">${SV_TYPES.map(([v,l])=>`<option value="${v}"${v===q.type?' selected':''}>${l}</option>`).join('')}</select>
+          <div class="sv-q-tools">
+            <button type="button" data-act="up" title="Move up" ${i===0?'disabled':''}>↑</button>
+            <button type="button" data-act="down" title="Move down" ${i===qs.length-1?'disabled':''}>↓</button>
+            <button type="button" data-act="dup" title="Duplicate">⧉</button>
+            <button type="button" data-act="del" title="Delete question">🗑️</button>
+          </div>
+        </div>
+        <input type="text" data-k="text" maxlength="300" placeholder="Type the question" value="${escapeHtml(q.text || '')}">
+        ${q.type === 'single' || q.type === 'multi' ? `<textarea data-k="options" rows="${Math.max(3, (q.options||[]).length + 1)}" placeholder="One answer per line">${escapeHtml((q.options || []).join('\n'))}</textarea>` : ''}
+        <div class="sv-q-sub">
+          ${q.type === 'rating' ? `<span>1 =</span><input type="text" data-k="low" maxlength="40" value="${escapeHtml(q.low || '')}" placeholder="e.g. Sangat lemah"><span>5 =</span><input type="text" data-k="high" maxlength="40" value="${escapeHtml(q.high || '')}" placeholder="e.g. Cemerlang">` : ''}
+          <label><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('svQList').addEventListener('input', e=>{
+    const box = e.target.closest('.sv-q'); if(!box || !svDraft) return;
+    const q = svDraft.questions[Number(box.dataset.i)]; const k = e.target.dataset.k; if(!q || !k) return;
+    if(k === 'text' || k === 'low' || k === 'high') q[k] = e.target.value;
+    else if(k === 'options') q.options = e.target.value.split('\n').map(s=> s.trim()).filter(Boolean).slice(0, 30);
+  });
+  document.getElementById('svQList').addEventListener('change', e=>{
+    const box = e.target.closest('.sv-q'); if(!box || !svDraft) return;
+    const q = svDraft.questions[Number(box.dataset.i)]; const k = e.target.dataset.k; if(!q || !k) return;
+    if(k === 'required') q.required = e.target.checked;
+    else if(k === 'type'){
+      const nq = svBlankQ(e.target.value);
+      q.type = nq.type;
+      if((q.type === 'single' || q.type === 'multi') && !(q.options || []).length) q.options = nq.options;
+      if(q.type === 'rating' && !q.low && !q.high){ q.low = nq.low; q.high = nq.high; }
+      svRenderQs();
+    }
+  });
+  document.getElementById('svQList').addEventListener('click', e=>{
+    const b = e.target.closest('button[data-act]'); if(!b || !svDraft) return;
+    const i = Number(b.closest('.sv-q').dataset.i), qs = svDraft.questions;
+    if(b.dataset.act === 'up' && i > 0) [qs[i-1], qs[i]] = [qs[i], qs[i-1]];
+    else if(b.dataset.act === 'down' && i < qs.length - 1) [qs[i+1], qs[i]] = [qs[i], qs[i+1]];
+    else if(b.dataset.act === 'dup') qs.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(qs[i])), id: svNewId('q') });
+    else if(b.dataset.act === 'del') qs.splice(i, 1);
+    svRenderQs();
+  });
+  document.getElementById('svAddType').innerHTML = SV_TYPES.map(([v,l])=> `<option value="${v}">${l}</option>`).join('');
+  document.getElementById('svAddQBtn').addEventListener('click', ()=>{
+    if(!svDraft) return;
+    if(svDraft.questions.length >= 50){ showToast('A form can have up to 50 questions.', true); return; }
+    svDraft.questions.push(svBlankQ(document.getElementById('svAddType').value));
+    svRenderQs();
+    const boxes = document.querySelectorAll('#svQList .sv-q'); const last = boxes[boxes.length - 1];
+    if(last){ last.scrollIntoView({ behavior:'smooth', block:'center' }); const inp = last.querySelector('input[data-k="text"]'); if(inp) setTimeout(()=> inp.focus(), 250); }
+  });
+  document.getElementById('svTemplateBtn').addEventListener('click', ()=>{
+    if(!svDraft) return;
+    const add = ()=>{ svDraft.questions = svDraft.questions.concat(svTemplate()).slice(0, 50); svRenderQs(); };
+    if(svDraft.questions.length) openConfirm('Add template questions?', 'Add the 7 standard feedback questions after the questions you already have?', add, 'Add');
+    else add();
+  });
+  async function svSaveDraft(){
+    if(!svDraft) return;
+    const v = id => document.getElementById(id).value.trim();
+    const title = v('svTitleInput');
+    if(title.length < 3){ showToast('Enter the form title.', true); document.getElementById('svTitleInput').focus(); return; }
+    const qs = svDraft.questions.map(q=>({
+      id: q.id, type: q.type, text: String(q.text || '').trim().slice(0, 300), required: !!q.required,
+      options: (q.type === 'single' || q.type === 'multi') ? (q.options || []).map(s=> String(s).slice(0, 120)) : [],
+      low: q.type === 'rating' ? String(q.low || '').slice(0, 40) : '', high: q.type === 'rating' ? String(q.high || '').slice(0, 40) : ''
+    }));
+    const bad = qs.findIndex(q=> !q.text);
+    if(bad >= 0){ showToast(`Question ${bad + 1} has no text.`, true); return; }
+    const badOpt = qs.findIndex(q=> (q.type === 'single' || q.type === 'multi') && q.options.length < 2);
+    if(badOpt >= 0){ showToast(`Question ${badOpt + 1} needs at least 2 answers to choose from.`, true); return; }
+    const data = {
+      title, kind: v('svKindSelect') === 'survey' ? 'survey' : 'feedback', description: v('svDescInput').slice(0, 600),
+      eventId: v('svEventSelect'), identity: v('svIdentitySelect'), open: document.getElementById('svOpenInput').checked,
+      questions: qs, qids: qs.map(q=> q.id)
+    };
+    const btn = document.getElementById('svEditSaveBtn'); btn.disabled = true;
+    try{
+      let id = svEditingId;
+      if(id){
+        await db.collection(SV_COL).doc(id).update(data);
+        showToast('Form saved.');
+      } else {
+        id = svNewId();
+        await db.collection(SV_COL).doc(id).set({ ...data, createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+        logActivity(`Created ${data.kind} form “${title}”`);
+        showToast(qs.length ? 'Form created. Share the QR code or link.' : 'Form created. Add questions before sharing it.');
+      }
+      svDraft = null; svEditingId = null;
+      const wait = n=>{ if(svForms.some(f=> f.id === id)) svOpenForm(id); else if(n > 0) setTimeout(()=> wait(n - 1), 150); };
+      wait(20);
+    }catch(e){
+      showToast(/permission/i.test((e && (e.code || e.message)) || '') ? 'The database refused — publish the new Firestore rules first.' : 'Could not save — try again.', true);
+    }finally{ btn.disabled = false; }
+  }
+  document.getElementById('svEditSaveBtn').addEventListener('click', svSaveDraft);
+  document.getElementById('svEditCancelBtn').addEventListener('click', svBackToList);
+  document.getElementById('svEditBackBtn').addEventListener('click', svBackToList);
+  document.getElementById('svNewFeedbackBtn').addEventListener('click', ()=> svOpenEditor(null, 'feedback'));
+  document.getElementById('svNewSurveyBtn').addEventListener('click', ()=> svOpenEditor(null, 'survey'));
+
+  /* ---------- detail: QR + dashboard ---------- */
+  function svCurrent(){ return svForms.find(f=> f.id === svOpenId) || null; }
+  function svOpenForm(id){
+    const f = svForms.find(x=> x.id === id); if(!f) return;
+    svStopResponses();
+    svOpenId = id; svQrFor = null; svDraft = null;
+    svShow('detail');
+    svRespUnsub = db.collection(svResponsesCol(id)).onSnapshot(snap=>{
+      svResponses = snap.docs.map(d=> ({ id:d.id, ...d.data() }));
+      if(svOpenId === id) svRenderDetail();
+    }, err=>{ console.warn('responses snapshot error', err); showToast('Could not load the responses.', true); });
+    if(f.eventId) readCollectionOnce(attCheckinsCol(f.eventId)).then(rows=>{ svAttendees = rows.length; if(svOpenId === id) svRenderDetail(); }).catch(()=>{});
+    svRenderDetail();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function svRenderDetail(){
+    const f = svCurrent();
+    if(!f){ svBackToList(); return; }
+    const kindLbl = f.kind === 'survey' ? 'Survey' : 'Feedback';
+    const ev = f.eventId ? attEvents.find(e=> e.id === f.eventId) : null;
+    document.getElementById('svDetailTitle').textContent = f.title || 'Untitled form';
+    document.getElementById('svDetailMeta').textContent = [kindLbl, ev ? 'Program: ' + (ev.title || '') : '', `${(f.questions||[]).length} question${(f.questions||[]).length===1?'':'s'}`,
+      f.identity === 'anon' ? 'Anonymous' : 'Asks for name', f.open ? 'Accepting responses' : 'Responses stopped'].filter(Boolean).join(' · ');
+    document.getElementById('svToggleBtn').textContent = f.open ? 'Stop responses' : 'Accept responses';
+    const link = svLink(f);
+    document.getElementById('svLinkInput').value = link;
+    document.getElementById('svOpenFormBtn').href = link;
+    if(svQrFor !== link){
+      svQrFor = link;
+      const box = document.getElementById('svQrBox');
+      box.innerHTML = '<span class="att-qr-wait">Making QR code…</span>';
+      makeQrCanvas(link, 440).then(cv=>{ if(svQrFor === link){ box.innerHTML = ''; box.appendChild(cv); } })
+        .catch(()=>{ box.innerHTML = '<span class="att-qr-wait">The QR code could not load. Check your internet connection — the link below still works.</span>'; });
+    }
+
+    const rows = svResponses.slice().sort((a,b)=> (svAtDate(b)||0) - (svAtDate(a)||0));
+    const avg = svAvgRating(f, rows);
+    const last = rows.length ? svAtDate(rows[0]) : null;
+    const rate = svAttendees ? `${svPct(rows.length, svAttendees)}%` : '—';
+    document.getElementById('svDetailKpis').innerHTML = `
+      <div><span class="v">${rows.length}</span><span class="l">Responses</span></div>
+      <div><span class="v">${svFmtAvg(avg)}${avg != null ? '<span style="font-size:14px;color:var(--text-muted);"> / 5</span>' : ''}</span><span class="l">Average rating</span></div>
+      <div><span class="v">${rate}</span><span class="l">Response rate${svAttendees ? ` (of ${svAttendees} signed in)` : ''}</span></div>
+      <div><span class="v" style="font-size:17px;">${last ? escapeHtml(last.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true })) : '—'}</span><span class="l">Last response</span></div>`;
+    document.getElementById('svDetailHint').textContent = !(f.questions||[]).length ? 'This form has no questions yet — click “Edit questions” to add them before sharing the QR code.'
+      : (f.eventId ? '' : 'Tip: link an attendance program (Edit questions → Linked attendance program) to see the response rate.');
+    svRenderDash(f, rows);
+  }
+  function svBarRow(label, n, denom, title){
+    const p = svPct(n, denom);
+    return `<div class="sv-bar" title="${escapeHtml(title || label)}: ${n} (${p}%)"><span class="lbl">${escapeHtml(label)}</span><span class="trk"><span class="fil" style="width:${denom ? (n / denom * 100) : 0}%"></span></span><span class="val"><b>${n}</b> · ${p}%</span></div>`;
+  }
+  function svRenderDash(f, rows){
+    const dash = document.getElementById('svDash');
+    const qs = f.questions || [];
+    if(!qs.length){ dash.innerHTML = ''; return; }
+    const named = f.identity !== 'anon';
+    dash.innerHTML = qs.map((q, i)=>{
+      const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
+      const head = `<div class="sv-qcard-k">Q${i+1} · ${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)} · ${vals.length} answer${vals.length===1?'':'s'}</div><h4>${escapeHtml(q.text || '')}</h4>`;
+      if(!vals.length) return `<div class="sv-qcard">${head}<p class="sv-none">No answers yet.</p></div>`;
+      if(q.type === 'rating'){
+        const nums = vals.map(Number).filter(v=> v >= 1 && v <= 5);
+        const a = nums.reduce((s,v)=> s + v, 0) / (nums.length || 1);
+        const bars = [5,4,3,2,1].map(k=> svBarRow(k === 5 && q.high ? `5 · ${q.high}` : k === 1 && q.low ? `1 · ${q.low}` : String(k), nums.filter(v=> v === k).length, nums.length, `Rating ${k}`)).join('');
+        return `<div class="sv-qcard">${head}<div class="sv-big"><b>${a.toFixed(1)}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div></div>`;
+      }
+      if(q.type === 'single' || q.type === 'yesno' || q.type === 'multi'){
+        const opts = q.type === 'yesno' ? ['Ya', 'Tidak'] : (q.options || []).slice();
+        const counts = new Map(opts.map(o=> [o, 0]));
+        vals.forEach(v=> (Array.isArray(v) ? v : [v]).forEach(x=>{ const k = String(x); counts.set(k, (counts.get(k) || 0) + 1); }));
+        const denom = vals.length;
+        const bars = [...counts.entries()].map(([o, n])=> svBarRow(o, n, denom)).join('');
+        return `<div class="sv-qcard">${head}<div class="sv-bars">${bars}</div>${q.type === 'multi' ? '<p class="att-hint">% of people who answered — they could tick more than one.</p>' : ''}</div>`;
+      }
+      const items = rows.filter(r=> r.answers && String(r.answers[q.id] || '').trim()).map(r=>{
+        const d = svAtDate(r);
+        const who = named && r.name ? r.name : '';
+        return `<li>${escapeHtml(String(r.answers[q.id]))}<small>${[who, d ? d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true }) : ''].filter(Boolean).map(escapeHtml).join(' · ')}</small></li>`;
+      }).join('');
+      return `<div class="sv-qcard${q.type === 'long' ? ' wide' : ''}">${head}<ul class="sv-texts">${items}</ul></div>`;
+    }).join('');
+  }
+  document.getElementById('svBackBtn').addEventListener('click', svBackToList);
+  document.getElementById('svEditBtn').addEventListener('click', ()=>{ const f = svCurrent(); if(f) svOpenEditor(f); });
+  document.getElementById('svToggleBtn').addEventListener('click', async ()=>{
+    const f = svCurrent(); if(!f) return;
+    if(!f.open && !(f.questions || []).length){ showToast('Add questions first.', true); return; }
+    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
+    catch(e){ showToast('Could not change — try again.', true); }
+  });
+  function svConfirmDelete(f){
+    openConfirm('Delete form?', `Delete “${f.title}” and all its responses? The QR code and link will stop working. This cannot be undone.`, async ()=>{
+      try{
+        const list = await readCollectionOnce(svResponsesCol(f.id));
+        for(const r of list) await db.collection(svResponsesCol(f.id)).doc(r.id).delete();
+        await db.collection(SV_COL).doc(f.id).delete();
+        delete svStats[f.id];
+        if(svOpenId === f.id) svBackToList();
+        showToast('Form deleted.'); logActivity(`Deleted form “${f.title}”`);
+      }catch(e){ showToast('Could not delete — try again.', true); }
+    }, 'Delete');
+  }
+
+  /* ---------- QR actions ---------- */
+  function svQrInfo(f){
+    const ev = f.eventId ? attEvents.find(e=> e.id === f.eventId) : null;
+    return { kicker: f.kind === 'survey' ? 'Soal Selidik · Survey' : 'Maklum Balas · Feedback', title: f.title || '',
+      meta: ev ? [ev.title, attWhen(ev)].filter(Boolean).join(' · ') : '', link: svLink(f),
+      cta: f.kind === 'survey' ? 'Imbas untuk jawab soal selidik' : 'Imbas untuk beri maklum balas', cta2: 'Scan to answer · tidak perlu log masuk' };
+  }
+  document.getElementById('svQrBox').addEventListener('click', ()=>{ const g = document.getElementById('svGrid'); g.classList.toggle('qr-big'); if(g.classList.contains('qr-big')) document.getElementById('svQrBox').scrollIntoView({ behavior:'smooth', block:'center' }); });
+  document.getElementById('svQrFullBtn').addEventListener('click', ()=>{ const f = svCurrent(); if(f) openQrFull(svQrInfo(f)); });
+  document.getElementById('svPosterBtn').addEventListener('click', ()=>{ const f = svCurrent(); if(f) printQrPoster(svQrInfo(f)); });
+  document.getElementById('svCopyBtn').addEventListener('click', async ()=>{
+    const f = svCurrent(); if(!f) return;
+    try{ await navigator.clipboard.writeText(svLink(f)); showToast('Link copied.'); }
+    catch(e){ const inp = document.getElementById('svLinkInput'); inp.focus(); inp.select(); showToast('Press Ctrl+C (or ⌘C) to copy the link.'); }
+  });
+  document.getElementById('svQrPngBtn').addEventListener('click', async ()=>{
+    const f = svCurrent(); if(!f) return;
+    try{ const cv = await makeQrCanvas(svLink(f), 1000); cv.toBlob(b=>{ if(b) saveFile(b, `QR-${slug(f.title || 'form')}.png`); }, 'image/png'); }
+    catch(e){ showToast('The QR code could not load. Check your internet connection.', true); }
+  });
+
+  /* ---------- Excel ---------- */
+  document.getElementById('svExportBtn').addEventListener('click', async ()=>{
+    const f = svCurrent(); if(!f) return;
+    const qs = f.questions || [];
+    const rows = svResponses.slice().sort((a,b)=> (svAtDate(a)||0) - (svAtDate(b)||0));
+    const named = f.identity !== 'anon';
+    const fixedCols = named ? ['Bil.', 'Masa', 'Nama', 'No. pekerja'] : ['Bil.', 'Masa'];
+    const sh = XL.sheet('Responses', { cols: fixedCols.map((c,i)=> i === 0 ? 6 : 20).concat(qs.map(q=> q.type === 'long' ? 48 : q.type === 'rating' ? 14 : 26)), freeze:{ col:0, row:3 }, tab:'FF0B1F4D' });
+    sh.set(0, 0, f.title || 'Responses', 'title');
+    sh.row(2, 0, fixedCols.concat(qs.map((q,i)=> `Q${i+1}. ${q.text}`)), 'hdr');
+    rows.forEach((r, i)=>{
+      const d = svAtDate(r);
+      const base = [i + 1, d ? d.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }) : ''];
+      if(named) base.push(r.name || '', r.staffNo || '');
+      const ans = qs.map(q=>{ const v = r.answers ? r.answers[q.id] : ''; return Array.isArray(v) ? v.join('; ') : (v == null ? '' : v); });
+      sh.row(3 + i, 0, base.concat(ans), base.map((_,k)=> k === 0 ? 'num' : 'txt').concat(qs.map(q=> q.type === 'rating' ? 'num' : q.type === 'long' ? 'txtW' : 'txt')));
+    });
+    const sum = XL.sheet('Summary', { cols:[52, 26, 12, 12], tab:'FF0A66D6' });
+    sum.set(0, 0, 'Ringkasan — ' + (f.title || ''), 'title');
+    sum.row(2, 0, ['Responses', rows.length], ['key', 'num']);
+    sum.row(3, 0, ['Average rating (all rating questions)', svAvgRating(f, rows) == null ? '' : Number(svAvgRating(f, rows).toFixed(2))], ['key', 'num']);
+    let r0 = 5;
+    sum.row(r0++, 0, ['Question / answer', 'Type', 'Count', '%'], 'hdr');
+    qs.forEach((q, i)=>{
+      const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
+      const extra = q.type === 'rating' && vals.length ? ` — average ${(vals.map(Number).reduce((s,v)=> s + v, 0) / vals.length).toFixed(2)}` : '';
+      sum.row(r0++, 0, [`Q${i+1}. ${q.text}${extra}`, SV_TYPE_LABEL[q.type] || q.type, vals.length, ''], ['key', 'txt', 'num', 'txt']);
+      let opts = null;
+      if(q.type === 'rating') opts = ['5','4','3','2','1'];
+      else if(q.type === 'yesno') opts = ['Ya','Tidak'];
+      else if(q.type === 'single' || q.type === 'multi') opts = (q.options || []).slice();
+      if(opts){
+        const counts = new Map(opts.map(o=> [o, 0]));
+        vals.forEach(v=> (Array.isArray(v) ? v : [v]).forEach(x=>{ const k = String(x); counts.set(k, (counts.get(k) || 0) + 1); }));
+        counts.forEach((n, o)=> sum.row(r0++, 0, ['   ' + o, '', n, vals.length ? Math.round(n / vals.length * 100) / 100 : 0], ['txt', 'txt', 'num', 'pct']));
+      }
+      r0++;
+    });
+    const blob = XL.book([sum, sh], { title: f.title || 'Responses', author: currentUser ? (currentUser.displayName || currentUser.username) : 'Genco Talent Merit Portal' });
+    const ok = await saveFile(blob, `${f.kind === 'survey' ? 'Survey' : 'Feedback'}-${slug(f.title || 'form')}.xlsx`);
+    if(ok) showToast('Responses downloaded.');
+  });
 
   renderGuideline();
   renderAll();
@@ -5375,6 +6076,160 @@
     if(ev.open !== true) return showClosed();
     syncPhone();
     $('hdFormCard').hidden = false;
+  })();
+})();
+</script>
+<script>
+/* ============================================================
+   PUBLIC FEEDBACK / SURVEY — opened from the QR code / link
+   (#survey-<form id>). No login.
+============================================================ */
+(function(){
+  const m = /^#survey-([A-Za-z0-9_-]{4,64})$/.exec(location.hash || '');
+  window.addEventListener('hashchange', ()=>{
+    if(/^#survey-/.test(location.hash || '') || document.body.classList.contains('hadir-mode')) location.reload();
+  });
+  if(!m) return;
+  document.body.classList.add('hadir-mode');
+  const $ = id => document.getElementById(id);
+  $('surveyScreen').hidden = false;
+  const formId = m[1];
+  const doneKey = 'survey_' + formId;
+  let fb = null, form = null;
+  const answers = {};
+
+  function showState(kind, title, text, again){
+    $('spFormCard').hidden = true; $('spStateCard').hidden = false;
+    const ic = $('spIc'); ic.className = 'hd-ic ' + (kind === 'ok' ? 'ok' : 'warn'); ic.textContent = kind === 'ok' ? '✓' : '!';
+    $('spStateTitle').textContent = title; $('spStateText').textContent = text || '';
+    $('spAgain').hidden = !again;
+  }
+  function failed(title, text){ $('spHeadCard').hidden = true; showState('warn', title, text); }
+  function closed(){ showState('warn', 'Borang ditutup', 'Borang ini tidak menerima jawapan sekarang. Terima kasih.'); }
+
+  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  function pressGroup(container, btns, multi, onChange){
+    btns.forEach(b=> b.addEventListener('click', ()=>{
+      if(multi){ b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); }
+      else btns.forEach(x=> x.setAttribute('aria-pressed', String(x === b)));
+      if(b.querySelector('.mk')) btns.forEach(x=>{ const mk = x.querySelector('.mk'); if(mk) mk.textContent = x.getAttribute('aria-pressed') === 'true' ? '✓' : ''; });
+      container.classList.remove('bad');
+      onChange(btns.filter(x=> x.getAttribute('aria-pressed') === 'true').map(x=> x.dataset.v));
+    }));
+  }
+  function renderQuestions(){
+    const wrap = $('spQuestions'); wrap.innerHTML = '';
+    (form.questions || []).forEach((q, i)=>{
+      const box = el('div', 'sv-pq'); box.dataset.q = q.id;
+      const t = el('p', 'sv-pq-t', `${i + 1}. ${q.text}`);
+      if(q.required){ const r = el('span', 'req', '*'); r.setAttribute('aria-label', 'wajib'); t.appendChild(r); }
+      box.appendChild(t);
+      if(q.type === 'rating'){
+        const row = el('div', 'sv-rate'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', q.text);
+        const btns = [1,2,3,4,5].map(n=>{ const b = el('button', '', String(n)); b.type = 'button'; b.dataset.v = String(n); b.setAttribute('aria-pressed', 'false'); row.appendChild(b); return b; });
+        box.appendChild(row);
+        if(q.low || q.high){ const ends = el('div', 'sv-rate-ends'); ends.append(el('span', '', q.low ? '1 = ' + q.low : ''), el('span', '', q.high ? '5 = ' + q.high : '')); box.appendChild(ends); }
+        pressGroup(box, btns, false, v=>{ answers[q.id] = v.length ? Number(v[0]) : undefined; });
+      } else if(q.type === 'single' || q.type === 'multi' || q.type === 'yesno'){
+        const opts = q.type === 'yesno' ? ['Ya', 'Tidak'] : (q.options || []);
+        const list = el('div', 'sv-opts' + (q.type === 'yesno' ? ' two' : ''));
+        const btns = opts.map(o=>{
+          const b = el('button', 'sv-opt' + (q.type === 'multi' ? ' multi' : '')); b.type = 'button'; b.dataset.v = o; b.setAttribute('aria-pressed', 'false');
+          b.append(el('span', 'mk'), el('span', '', o)); list.appendChild(b); return b;
+        });
+        box.appendChild(list);
+        if(q.type === 'multi') box.appendChild(el('div', 'hd-help', 'Boleh pilih lebih daripada satu.'));
+        pressGroup(box, btns, q.type === 'multi', v=>{ answers[q.id] = q.type === 'multi' ? v : v[0]; });
+      } else {
+        const inp = q.type === 'long' ? el('textarea') : el('input');
+        if(q.type !== 'long'){ inp.type = 'text'; inp.style.cssText = 'width:100%;height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px;'; }
+        inp.maxLength = q.type === 'long' ? 2000 : 300;
+        inp.setAttribute('aria-label', q.text);
+        inp.addEventListener('input', ()=>{ answers[q.id] = inp.value; box.classList.remove('bad'); });
+        box.appendChild(inp);
+      }
+      wrap.appendChild(box);
+    });
+  }
+  function fail(msg, focusEl){
+    const e = $('spErr'); e.textContent = msg; e.hidden = false;
+    (focusEl || e).scrollIntoView({ behavior:'smooth', block:'center' });
+    return null;
+  }
+  function collect(){
+    $('spErr').hidden = true;
+    document.querySelectorAll('#spQuestions .sv-pq.bad').forEach(b=> b.classList.remove('bad'));
+    const out = {};
+    let firstBad = null, nBad = 0;
+    (form.questions || []).forEach(q=>{
+      let v = answers[q.id];
+      if(typeof v === 'string') v = v.trim();
+      const empty = v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+      if(empty){
+        if(q.required){ nBad++; const b = document.querySelector(`#spQuestions [data-q="${CSS.escape(q.id)}"]`); if(b){ b.classList.add('bad'); firstBad = firstBad || b; } }
+        return;
+      }
+      out[q.id] = v;
+    });
+    if(nBad) return fail(nBad === 1 ? 'Sila jawab soalan yang bertanda *.' : `Sila jawab ${nBad} soalan yang bertanda *.`, firstBad);
+    const d = { answers: out };
+    if(form.identity !== 'anon'){
+      const name = $('spName').value.replace(/\s+/g, ' ').trim();
+      const staff = $('spStaff').value.replace(/\D/g, '');
+      if(form.identity === 'required' && name.length < 2) return fail('Sila masukkan nama anda.', $('spName'));
+      if(name) d.name = name.slice(0, 120);
+      if(staff){ if(!/^\d{4,12}$/.test(staff)) return fail('No. pekerja mesti 4 hingga 12 digit, atau kosongkan.', $('spStaff')); d.staffNo = staff; }
+    }
+    return d;
+  }
+  $('spForm').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const d = collect(); if(!d) return;
+    const btn = $('spSubmit'); btn.disabled = true; btn.textContent = 'Menghantar…';
+    try{
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      await fb.collection('fb_forms/' + formId + '/responses').doc(id).set({ ...d, at: fb.serverTime() });
+      try{ localStorage.setItem(doneKey, String(Date.now())); }catch(_){}
+      showState('ok', 'Terima kasih!', form.kind === 'survey' ? 'Jawapan anda telah dihantar.' : 'Maklum balas anda telah dihantar.', true);
+    }catch(err){
+      const code = (err && (err.code || err.message)) || '';
+      if(/permission/i.test(code)){
+        let isClosed = false;
+        try{ const s = await fb.collection('fb_forms').doc(formId).get(); isClosed = !s || s.open !== true; }catch(_){}
+        if(isClosed) closed();
+        else fail('Borang ini telah dikemas kini. Muat semula halaman dan cuba lagi.');
+      } else if(/unavailable|network|offline/i.test(code)) fail('Tiada sambungan internet. Semak sambungan anda dan cuba lagi.');
+      else fail('Maaf, jawapan tidak dapat dihantar. Sila cuba lagi.');
+    }finally{ btn.disabled = false; btn.textContent = 'Hantar'; }
+  });
+  $('spAgain').addEventListener('click', ()=>{
+    try{ localStorage.removeItem(doneKey); }catch(_){}
+    if(!form || form.open !== true) return closed();
+    Object.keys(answers).forEach(k=> delete answers[k]);
+    $('spForm').reset(); renderQuestions(); $('spErr').hidden = true;
+    $('spStateCard').hidden = true; $('spFormCard').hidden = false;
+    window.scrollTo({ top:0, behavior:'smooth' });
+  });
+
+  (async function start(){
+    try{
+      fb = await window.__firebaseReadyPromise;
+      form = await fb.collection('fb_forms').doc(formId).get();
+    }catch(err){ return failed('Tidak dapat dimuatkan', 'Semak sambungan internet anda, kemudian muat semula halaman ini.'); }
+    if(!form) return failed('Borang tidak dijumpai', 'Pautan ini mungkin telah dipadam. Sila hubungi penganjur.');
+    const survey = form.kind === 'survey';
+    $('spKind').textContent = survey ? 'Soal Selidik' : 'Maklum Balas';
+    document.title = (survey ? 'Soal Selidik · ' : 'Maklum Balas · ') + (form.title || '');
+    $('spLoading').hidden = true; $('spInfo').hidden = false;
+    $('spTitle').textContent = form.title || '';
+    if(form.description){ $('spDesc').textContent = form.description; $('spDesc').hidden = false; }
+    $('spNote').textContent = form.identity === 'anon' ? 'Jawapan anda adalah tanpa nama.' : 'Jawapan anda hanya dilihat oleh Talent Management.';
+    let done = null; try{ done = localStorage.getItem(doneKey); }catch(_){}
+    if(done) return showState('ok', 'Anda sudah menghantar', 'Terima kasih. Jawapan anda telah diterima.', true);
+    if(form.open !== true || !(form.questions || []).length) return closed();
+    if(form.identity !== 'anon'){ $('spIdentity').hidden = false; $('spNameOpt').hidden = form.identity === 'required'; }
+    renderQuestions();
+    $('spFormCard').hidden = false;
   })();
 })();
 </script>
