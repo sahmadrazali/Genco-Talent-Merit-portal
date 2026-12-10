@@ -755,6 +755,9 @@
   @media (max-width:820px){ .att-grid{ grid-template-columns:1fr; } }
   .att-qr-card{ display:flex; flex-direction:column; align-items:center; gap:14px; }
   .att-qr-box{ width:min(320px,100%); aspect-ratio:1; border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:center; padding:6px; cursor:zoom-in; position:relative; }
+  .att-grid.qr-big{ grid-template-columns:1fr; }
+  .att-grid.qr-big .att-qr-box{ width:min(560px,100%); cursor:zoom-out; }
+  .att-grid.qr-big .att-qr-box::after{ content:"Click to make smaller"; }
   .att-qr-box::after{ content:"⤢ Click to enlarge"; position:absolute; bottom:8px; right:8px; font-size:11px; font-weight:700; color:#fff; background:rgba(11,31,77,.75); padding:3px 8px; border-radius:100px; opacity:0; transition:opacity .15s; }
   .att-qr-box:hover::after{ opacity:1; }
   .att-qr-full{ position:fixed; inset:0; z-index:300; background:#fff; color:#0b1f4d; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2vh; padding:3vh 3vw; text-align:center; }
@@ -830,6 +833,20 @@
   .hd-state p{ color:var(--text-muted); margin:0 0 4px; }
   .hd-who{ font-weight:800; color:var(--text) !important; font-size:17px; margin:12px 0 2px !important; }
   .hd-sk{ height:14px; border-radius:7px; background:var(--surface-2); margin:10px 0; }
+  .hd-staff{ position:relative; }
+  .hd-suggest{ position:absolute; left:0; right:0; top:78px; z-index:10; list-style:none; margin:0; padding:6px; background:var(--surface); border:1.5px solid var(--border); border-radius:14px; box-shadow:0 14px 32px -12px rgba(15,27,51,.35); max-height:300px; overflow:auto; }
+  .hd-suggest li{ display:flex; gap:10px; align-items:baseline; padding:10px 10px; border-radius:10px; cursor:pointer; font-size:14.5px; color:var(--text); }
+  .hd-suggest li b{ font-variant-numeric:tabular-nums; min-width:84px; }
+  .hd-suggest li span{ color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hd-suggest li[aria-selected="true"], .hd-suggest li:hover{ background:var(--accent-soft); }
+  .hd-suggest li.hd-none{ cursor:default; color:var(--text-muted); font-size:13px; }
+  .hd-suggest li.hd-none:hover{ background:none; }
+  .hd-match{ display:flex; align-items:center; gap:12px; background:var(--success-soft); border-radius:14px; padding:12px 14px; margin:-4px 0 16px; }
+  .hd-match-ic{ width:34px; height:34px; flex:none; border-radius:50%; background:var(--success); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .hd-match-tx{ flex:1; min-width:0; }
+  .hd-match-name{ font-weight:800; color:var(--text); }
+  .hd-match-sub{ font-size:13px; color:var(--text-muted); }
+  .hd-link{ appearance:none; border:0; background:none; color:var(--accent); font:inherit; font-size:13px; font-weight:700; cursor:pointer; padding:6px 2px; white-space:nowrap; }
   #hadirScreen [hidden]{ display:none !important; }
 </style>
 
@@ -882,44 +899,50 @@
 
     <section class="hd-card" id="hdFormCard" hidden>
       <div class="hd-err" id="hdErr" hidden></div>
-      <p class="hd-label">Saya hadir sebagai</p>
-      <div class="hd-seg" role="group" aria-label="Kategori peserta">
-        <button type="button" id="hdCatGt" aria-pressed="true">Peserta GT<small>Genco Talent</small></button>
-        <button type="button" id="hdCatLuar" aria-pressed="false">Peserta luar<small>Jemputan / lain-lain</small></button>
-      </div>
-      <form id="hdForm" novalidate>
-        <div class="hd-field" data-hd="gt">
+      <form id="hdForm" novalidate autocomplete="off">
+        <div class="hd-field hd-staff">
           <label for="hdStaff">No. pekerja</label>
-          <input id="hdStaff" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="cth. 10085666">
+          <input id="hdStaff" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="cth. 10085666" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hdSuggest">
+          <ul class="hd-suggest" id="hdSuggest" role="listbox" hidden></ul>
+          <div class="hd-help" id="hdStaffHelp">Taip no. pekerja anda. Tiada no. pekerja? Kosongkan dan isi maklumat di bawah.</div>
         </div>
-        <div class="hd-field">
-          <label for="hdName">Nama penuh</label>
-          <input id="hdName" autocomplete="name" maxlength="120" placeholder="Seperti dalam kad pengenalan">
+
+        <div class="hd-match" id="hdMatch" hidden>
+          <div class="hd-match-ic">✓</div>
+          <div class="hd-match-tx">
+            <div class="hd-match-name" id="hdMatchName"></div>
+            <div class="hd-match-sub" id="hdMatchSub"></div>
+          </div>
+          <button type="button" class="hd-link" id="hdNotMe">Bukan saya</button>
         </div>
-        <div class="hd-field" data-hd="luar">
-          <label for="hdOrg">Syarikat / organisasi</label>
-          <input id="hdOrg" autocomplete="organization" maxlength="150" placeholder="cth. TNB Repair &amp; Maintenance Sdn. Bhd.">
+
+        <div id="hdManual">
+          <div class="hd-field">
+            <label for="hdName">Nama penuh</label>
+            <input id="hdName" autocomplete="name" maxlength="120" placeholder="Seperti dalam kad pengenalan">
+          </div>
+          <div class="hd-field">
+            <label for="hdDept">Jabatan / unit <span class="hd-opt">(pilihan)</span></label>
+            <input id="hdDept" maxlength="150" placeholder="cth. Technology &amp; Engineering">
+          </div>
+          <div class="hd-field">
+            <label for="hdOrg">Syarikat / organisasi <span class="hd-opt">(pilihan)</span></label>
+            <input id="hdOrg" autocomplete="organization" maxlength="150" placeholder="cth. TNB Repair &amp; Maintenance Sdn. Bhd.">
+          </div>
+          <div class="hd-field">
+            <label for="hdPosition">Jawatan <span class="hd-opt">(pilihan)</span></label>
+            <input id="hdPosition" autocomplete="organization-title" maxlength="120">
+          </div>
         </div>
-        <div class="hd-field" data-hd="luar">
-          <label for="hdPosition">Jawatan <span class="hd-opt">(pilihan)</span></label>
-          <input id="hdPosition" autocomplete="organization-title" maxlength="120">
-        </div>
-        <div class="hd-field" data-hd="gt">
-          <label for="hdDept">Jabatan / unit <span class="hd-opt">(pilihan)</span></label>
-          <input id="hdDept" maxlength="150" placeholder="cth. Technology &amp; Engineering">
-        </div>
+
         <div class="hd-field">
           <label for="hdPhone">No. telefon <span class="hd-opt" id="hdPhoneOpt">(pilihan)</span></label>
           <input id="hdPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="cth. 012-345 6789">
-          <div class="hd-help" data-hd="luar">Digunakan untuk mengelak pendaftaran berulang.</div>
+          <div class="hd-help" id="hdPhoneHelp" hidden>Wajib jika tiada no. pekerja.</div>
         </div>
         <div class="hd-field">
           <label for="hdEmail">Emel <span class="hd-opt">(pilihan)</span></label>
           <input id="hdEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="nama@contoh.com">
-        </div>
-        <div class="hd-field" data-hd="luar">
-          <label for="hdIc">No. pekerja / No. KP <span class="hd-opt">(pilihan)</span></label>
-          <input id="hdIc" autocomplete="off" maxlength="30">
         </div>
         <button class="hd-btn" id="hdSubmit" type="submit">Daftar kehadiran</button>
       </form>
@@ -4738,8 +4761,27 @@
     return d ? d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true }) : '—';
   }
   function attLink(ev){ return location.origin + location.pathname + '#hadir-' + ev.id; }
+  // Talent list given to the sign-in form (staff no., name, department) so a
+  // staff no. fills in the rest. Only kept on the program while sign-in is open.
+  function attRosterFields(open){
+    if(!open) return { roster: [], rosterIds: [] };
+    const seen = new Set(), roster = [];
+    talents.forEach(t=>{
+      const s = String(t.staffId != null && t.staffId !== '' ? t.staffId : t.id || '').replace(/\D/g, '');
+      if(!/^\d{4,12}$/.test(s) || seen.has(s)) return;
+      seen.add(s);
+      roster.push({ s, n: String(t.name || '').slice(0, 120), d: String(t.dept || '').slice(0, 150) });
+    });
+    return { roster, rosterIds: roster.map(r=>r.s) };
+  }
+  function attRosterStale(ev){
+    if(!ev.open || Number(ev.year) !== Number(currentYear) || !talentsFromDb) return false;
+    const want = attRosterFields(true);
+    const have = Array.isArray(ev.roster) ? ev.roster : [];
+    return JSON.stringify(have) !== JSON.stringify(want.roster);
+  }
   function attTalentFor(c){
-    if(!c || c.category !== 'gt' || !c.idNo) return null;
+    if(!c || !c.idNo) return null;
     const id = String(c.idNo).trim();
     return talents.find(t=> String(t.id) === id || String(t.staffId) === id) || null;
   }
@@ -4798,6 +4840,7 @@
     attOpenId = id; attQrFor = null;
     document.getElementById('attListView').hidden = true;
     document.getElementById('attDetailView').hidden = false;
+    if(attRosterStale(ev)) db.collection(ATT_COL).doc(id).update(attRosterFields(true)).catch(e=> console.warn('roster refresh failed', e));
     attCheckinsUnsub = db.collection(attCheckinsCol(id)).onSnapshot(snap=>{
       attCheckins = snap.docs.map(d=>({ id:d.id, ...d.data() }));
       if(attOpenId === id) renderAttDetail();
@@ -4945,7 +4988,7 @@
     document.getElementById('attQrFull').hidden = true;
     if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
   }
-  document.getElementById('attQrBox').addEventListener('click', openAttQrFull);
+  document.getElementById('attQrBox').addEventListener('click', ()=>{ const g = document.querySelector('#panel-attendance .att-grid'); g.classList.toggle('qr-big'); if(g.classList.contains('qr-big')) document.getElementById('attQrBox').scrollIntoView({ behavior:'smooth', block:'center' }); });
   document.getElementById('attQrFullBtn').addEventListener('click', openAttQrFull);
   document.getElementById('attQrFullClose').addEventListener('click', closeAttQrFull);
   document.getElementById('attQrZoomIn').addEventListener('click', ()=> setAttQrZoom(attQrZoom + 8));
@@ -5009,7 +5052,7 @@
   document.getElementById('attToggleBtn').addEventListener('click', async ()=>{
     const ev = attCurrentEvent(); if(!ev) return;
     try{
-      await db.collection(ATT_COL).doc(ev.id).update({ open: !ev.open });
+      await db.collection(ATT_COL).doc(ev.id).update({ open: !ev.open, ...attRosterFields(!ev.open) });
       showToast(ev.open ? 'Sign-in closed. The form no longer accepts new names.' : 'Sign-in open.');
     }catch(e){ showToast('Could not change sign-in — try again.', true); }
   });
@@ -5054,11 +5097,11 @@
     const btn = document.getElementById('attSaveBtn'); btn.disabled = true;
     try{
       if(prev){
-        await db.collection(ATT_COL).doc(prev.id).update(data);
+        await db.collection(ATT_COL).doc(prev.id).update({ ...data, ...attRosterFields(data.open) });
         showToast('Program updated.');
       } else {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
-        await db.collection(ATT_COL).doc(id).set({ ...data, programId: data.programId || '', year: currentYear, createdAt: Date.now(),
+        await db.collection(ATT_COL).doc(id).set({ ...data, ...attRosterFields(data.open), programId: data.programId || '', year: currentYear, createdAt: Date.now(),
           createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
         logActivity('Created attendance “' + title + '”');
         closeAttModal();
@@ -5123,14 +5166,14 @@
 <script>
 /* ============================================================
    PUBLIC ATTENDANCE SIGN-IN — opened from the QR code / link
-   (#hadir-<program id>). No login. Same page as the portal, so
-   only index.html has to be uploaded to GitHub.
+   (#hadir-<program id>). No login. One form for everyone:
+   a staff no. that is on the program's talent list fills in
+   the name and department; anyone else fills in by hand.
 ============================================================ */
 (function(){
   const m = /^#hadir-([A-Za-z0-9_-]{4,64})$/.exec(location.hash || '');
   window.addEventListener('hashchange', ()=>{
-    const isHadir = /^#hadir-/.test(location.hash || '');
-    if(isHadir || document.body.classList.contains('hadir-mode')) location.reload();
+    if(/^#hadir-/.test(location.hash || '') || document.body.classList.contains('hadir-mode')) location.reload();
   });
   if(!m) return;
   document.body.classList.add('hadir-mode');
@@ -5138,7 +5181,7 @@
   $('hadirScreen').hidden = false;
   const eventId = m[1];
   const doneKey = 'hadir_' + eventId;
-  let fb = null, ev = null, cat = 'gt';
+  let fb = null, ev = null, roster = [], byId = new Map(), picked = null, sugg = [], suggIdx = -1;
 
   const MONTHS = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
   const DAYS = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
@@ -5175,17 +5218,72 @@
   function eventFailed(title, text){ $('hdEventCard').hidden = true; showState('warn', title, text); }
   function showClosed(){ showState('warn', 'Pendaftaran ditutup', 'Pendaftaran kehadiran untuk program ini tidak dibuka sekarang. Sila hubungi penganjur.'); }
 
-  function setCat(c){
-    cat = c;
-    $('hdCatGt').setAttribute('aria-pressed', String(c === 'gt'));
-    $('hdCatLuar').setAttribute('aria-pressed', String(c === 'luar'));
-    document.querySelectorAll('[data-hd]').forEach(el=>{ el.hidden = el.dataset.hd !== c; });
-    $('hdPhoneOpt').hidden = c === 'luar';
-    $('hdErr').hidden = true;
-    document.querySelectorAll('#hadirScreen [aria-invalid]').forEach(el=> el.removeAttribute('aria-invalid'));
+  /* ---------- staff no.: suggestions + auto-fill ---------- */
+  const digits = v => String(v || '').replace(/\D/g, '');
+  function rank(q){
+    if(q.length < 3 || !roster.length) return [];
+    return roster.map(r=>{
+      const s = r.s;
+      const k1 = s.startsWith(q) ? 0 : s.includes(q) ? 1 : 2;
+      const k2 = Math.abs(Number(s) - Number(q.padEnd(s.length, '0').slice(0, s.length)));
+      return { r, k1, k2 };
+    }).sort((a,b)=> a.k1 - b.k1 || a.k2 - b.k2).slice(0, 6).map(x=>x.r);
   }
-  $('hdCatGt').addEventListener('click', ()=> setCat('gt'));
-  $('hdCatLuar').addEventListener('click', ()=> setCat('luar'));
+  function hideSuggest(){ $('hdSuggest').hidden = true; $('hdStaff').setAttribute('aria-expanded','false'); sugg = []; suggIdx = -1; }
+  function renderSuggest(){
+    const ul = $('hdSuggest'); ul.innerHTML = '';
+    if(!sugg.length){ hideSuggest(); return; }
+    sugg.forEach((r, i)=>{
+      const el = document.createElement('li'); el.setAttribute('role','option'); el.id = 'hdOpt' + i;
+      el.setAttribute('aria-selected', String(i === suggIdx));
+      const b = document.createElement('b'); b.textContent = r.s;
+      const n = document.createElement('span'); n.textContent = r.n || '';
+      el.append(b, n);
+      el.addEventListener('mousedown', e=>{ e.preventDefault(); pick(r); });
+      ul.appendChild(el);
+    });
+    ul.hidden = false; $('hdStaff').setAttribute('aria-expanded','true');
+  }
+  function pick(r){
+    picked = r;
+    $('hdStaff').value = r.s;
+    hideSuggest();
+    $('hdMatchName').textContent = r.n || '';
+    $('hdMatchSub').textContent = ['No. pekerja ' + r.s, r.d].filter(Boolean).join(' · ');
+    $('hdMatch').hidden = false; $('hdManual').hidden = true;
+    $('hdErr').hidden = true;
+    syncPhone();
+  }
+  function unpick(){
+    picked = null;
+    $('hdMatch').hidden = true; $('hdManual').hidden = false;
+    syncPhone();
+  }
+  function syncPhone(){
+    const need = !picked && !digits($('hdStaff').value);
+    $('hdPhoneOpt').hidden = need; $('hdPhoneHelp').hidden = !need;
+  }
+  $('hdStaff').addEventListener('input', ()=>{
+    const q = digits($('hdStaff').value);
+    if($('hdStaff').value !== q) $('hdStaff').value = q;
+    if(picked && picked.s !== q) unpick();
+    const exact = byId.get(q);
+    if(exact){ pick(exact); return; }
+    sugg = rank(q); suggIdx = -1; renderSuggest();
+    syncPhone();
+  });
+  $('hdStaff').addEventListener('keydown', e=>{
+    if($('hdSuggest').hidden || !sugg.length) return;
+    if(e.key === 'ArrowDown'){ e.preventDefault(); suggIdx = (suggIdx + 1) % sugg.length; renderSuggest(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); suggIdx = (suggIdx - 1 + sugg.length) % sugg.length; renderSuggest(); }
+    else if(e.key === 'Enter' && suggIdx >= 0){ e.preventDefault(); pick(sugg[suggIdx]); }
+    else if(e.key === 'Escape'){ hideSuggest(); }
+  });
+  $('hdStaff').addEventListener('blur', ()=> setTimeout(hideSuggest, 120));
+  $('hdStaff').addEventListener('focus', ()=>{ if(!picked){ sugg = rank(digits($('hdStaff').value)); renderSuggest(); } });
+  $('hdNotMe').addEventListener('click', ()=>{ $('hdStaff').value = ''; unpick(); hideSuggest(); $('hdStaff').focus(); });
+
+  /* ---------- submit ---------- */
   function fail(msg, input){
     const e = $('hdErr'); e.textContent = msg; e.hidden = false;
     if(input){ input.setAttribute('aria-invalid', 'true'); input.focus(); }
@@ -5195,39 +5293,37 @@
   const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
   function collect(){
     document.querySelectorAll('#hadirScreen [aria-invalid]').forEach(el=> el.removeAttribute('aria-invalid'));
-    const name = clean($('hdName').value);
-    const phone = $('hdPhone').value.replace(/\D/g, '');
+    const staff = digits($('hdStaff').value);
+    const phone = digits($('hdPhone').value);
     const email = clean($('hdEmail').value).toLowerCase();
-    const d = { name, category: cat };
-    let id;
-    if(cat === 'gt'){
-      const staff = $('hdStaff').value.replace(/\D/g, '');
-      if(!/^\d{4,12}$/.test(staff)) return fail('Masukkan no. pekerja anda (nombor sahaja).', $('hdStaff'));
-      d.idNo = staff; id = 'gt_' + staff;
-    }
-    if(name.length < 2) return fail('Masukkan nama penuh anda.', $('hdName'));
-    if(cat === 'luar'){
-      const org = clean($('hdOrg').value);
-      if(org.length < 2) return fail('Masukkan nama syarikat atau organisasi anda.', $('hdOrg'));
-      if(!/^\d{9,15}$/.test(phone)) return fail('Masukkan no. telefon yang sah, cth. 012-345 6789.', $('hdPhone'));
-      d.org = org;
-      const pos = clean($('hdPosition').value); if(pos) d.position = pos;
-      const ic = clean($('hdIc').value); if(ic) d.idNo = ic;
-      id = 'luar_' + phone;
+    let d;
+    if(picked){
+      d = { name: picked.n, category: 'gt', idNo: picked.s };
+      if(picked.d) d.dept = picked.d;
     } else {
+      const name = clean($('hdName').value);
+      if(staff && !/^\d{4,12}$/.test(staff)) return fail('No. pekerja mesti 4 hingga 12 digit. Kosongkan jika tiada.', $('hdStaff'));
+      if(name.length < 2) return fail('Masukkan nama penuh anda.', $('hdName'));
+      d = { name, category: 'luar' };
+      if(staff) d.idNo = staff;
       const dept = clean($('hdDept').value); if(dept) d.dept = dept;
-      if(phone && !/^\d{9,15}$/.test(phone)) return fail('No. telefon tidak sah. Kosongkan atau betulkan, cth. 012-345 6789.', $('hdPhone'));
+      const org = clean($('hdOrg').value); if(org) d.org = org;
+      const pos = clean($('hdPosition').value); if(pos) d.position = pos;
     }
-    if(phone) d.phone = phone;
+    if(!d.idNo && !/^\d{9,15}$/.test(phone)) return fail('Masukkan no. pekerja, atau no. telefon yang sah (cth. 012-345 6789).', $('hdPhone'));
+    if(phone){
+      if(!/^\d{9,15}$/.test(phone)) return fail('No. telefon tidak sah. Kosongkan atau betulkan, cth. 012-345 6789.', $('hdPhone'));
+      d.phone = phone;
+    }
     if(email){
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Emel tidak sah. Kosongkan atau betulkan.', $('hdEmail'));
       d.email = email;
     }
-    return { id, d };
+    return { id: d.idNo ? 'st_' + d.idNo : 'ph_' + d.phone, d };
   }
   $('hdForm').addEventListener('submit', async (e)=>{
     e.preventDefault();
-    $('hdErr').hidden = true;
+    $('hdErr').hidden = true; hideSuggest();
     const got = collect(); if(!got) return;
     const btn = $('hdSubmit'); btn.disabled = true; btn.textContent = 'Menghantar…';
     try{
@@ -5242,10 +5338,10 @@
         let closed = false;
         try{ const s = await fb.collection('att_events').doc(eventId).get(); closed = !s || s.open !== true; }catch(_){}
         if(closed) showClosed();
-        else fail(cat === 'gt'
+        else fail(got.d.idNo
           ? 'No. pekerja ini sudah didaftarkan untuk program ini. Jika ini bukan anda, sila maklumkan kepada penganjur.'
           : 'No. telefon ini sudah didaftarkan untuk program ini. Jika ini bukan anda, sila maklumkan kepada penganjur.',
-          cat === 'gt' ? $('hdStaff') : $('hdPhone'));
+          got.d.idNo ? $('hdStaff') : $('hdPhone'));
       } else if(/unavailable|network|offline/i.test(code)){
         fail('Tiada sambungan internet. Semak sambungan anda dan cuba lagi.');
       } else {
@@ -5257,10 +5353,10 @@
   });
   $('hdAgain').addEventListener('click', ()=>{
     try{ localStorage.removeItem(doneKey); }catch(_){}
-    $('hdForm').reset(); setCat(cat);
+    $('hdForm').reset(); unpick(); hideSuggest(); $('hdErr').hidden = true;
     if(ev && ev.open !== true) return showClosed();
     $('hdStateCard').hidden = true; $('hdFormCard').hidden = false;
-    setTimeout(()=> (cat === 'gt' ? $('hdStaff') : $('hdName')).focus(), 50);
+    setTimeout(()=> $('hdStaff').focus(), 50);
   });
 
   (async function start(){
@@ -5271,11 +5367,13 @@
       return eventFailed('Tidak dapat dimuatkan', 'Semak sambungan internet anda, kemudian muat semula halaman ini.');
     }
     if(!ev) return eventFailed('Program tidak dijumpai', 'Pautan ini mungkin telah dipadam. Sila hubungi penganjur.');
+    roster = (Array.isArray(ev.roster) ? ev.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || '') }));
+    byId = new Map(roster.map(r=>[r.s, r]));
     showEvent();
     let done = null; try{ done = JSON.parse(localStorage.getItem(doneKey) || 'null'); }catch(_){}
     if(done && done.name) return showState('ok', 'Anda sudah mendaftar', `Kehadiran anda telah direkodkan${done.when ? ' pada ' + done.when : ''}.`, done.name, true);
     if(ev.open !== true) return showClosed();
-    setCat('gt');
+    syncPhone();
     $('hdFormCard').hidden = false;
   })();
 })();
