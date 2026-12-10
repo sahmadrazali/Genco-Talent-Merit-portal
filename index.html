@@ -918,6 +918,12 @@
   .sv-pq textarea:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
   .sv-pq.bad .sv-pq-t{ color:var(--critical); }
   .sp-sep{ border:0; border-top:1px solid var(--border); margin:6px 0 20px; }
+  .sv-imp-file{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--text-muted); }
+  .sv-imp-preview{ margin:12px 0; }
+  .sv-imp-msg{ font-size:13px; color:var(--text-muted); margin:0 0 8px; }
+  .sv-imp-list{ margin:0; padding:0 0 0 22px; max-height:320px; overflow:auto; display:grid; gap:8px; font-size:13.5px; color:var(--text); }
+  .sv-imp-list li small{ display:block; color:var(--text-muted); font-size:12px; margin-top:2px; }
+  .sv-imp-list .sv-kind{ margin-right:4px; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 </style>
 
@@ -1584,7 +1590,7 @@
         <div class="card">
           <div class="sv-q-head">
             <h3 class="sv-card-h">Questions <span class="sv-q-count" id="svQCount"></span></h3>
-            <button class="btn btn-sm" id="svTemplateBtn" type="button">Use feedback template</button>
+            <div class="att-head-actions"><button class="btn btn-sm btn-primary" id="svImportBtn" type="button">⬆ Import from file</button><button class="btn btn-sm" id="svTemplateBtn" type="button">Use feedback template</button></div>
           </div>
           <div id="svQList"></div>
           <div class="sv-add-row">
@@ -1973,6 +1979,30 @@
   <div id="attQrFullBox"></div>
   <div class="s" id="attQrFullCta">Imbas untuk daftar kehadiran</div>
   <div class="u" id="attQrFullLink"></div>
+</div>
+
+<!-- Feedback & Survey: import questions from a sample form -->
+<div class="modal-overlay" id="svImportOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="svImportTitle" style="max-width:620px; max-height:calc(100vh - 40px); overflow:auto;">
+    <h3 id="svImportTitle">Import questions</h3>
+    <p class="modal-sub">Upload a sample feedback form — Word (.docx), PDF, Excel (.xlsx), CSV or text — or paste its questions. The portal reads the questions and guesses each type: rating 1–5, choices, Yes/No or written answer.</p>
+    <div class="sv-imp-file">
+      <button class="btn" id="svImportPickBtn" type="button">Choose file…</button>
+      <span id="svImportFileName">No file chosen</span>
+      <input type="file" id="svImportFile" accept=".docx,.pdf,.xlsx,.csv,.txt,.doc,.xls" hidden>
+    </div>
+    <div class="field" style="margin-top:12px;">
+      <label for="svImportText">…or paste the questions</label>
+      <textarea id="svImportText" class="sv-textarea" rows="6" placeholder="1. Kandungan program relevan dengan tugas saya.&#10;2. Fasilitator menyampaikan dengan jelas.&#10;3. Bagaimana anda mengetahui program ini?&#10;a) Emel&#10;b) Rakan sekerja&#10;4. Cadangan penambahbaikan:"></textarea>
+    </div>
+    <button class="btn btn-sm" id="svImportReadBtn" type="button">Read questions</button>
+    <div id="svImportPreview" class="sv-imp-preview"></div>
+    <label class="att-check" id="svImportReplaceRow"><input type="checkbox" id="svImportReplace"> Replace the questions already in the form</label>
+    <div class="modal-actions">
+      <button class="btn" id="svImportCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="svImportAddBtn" type="button" disabled>Add questions</button>
+    </div>
+  </div>
 </div>
 
 <!-- Attendance program add/edit modal -->
@@ -5721,6 +5751,315 @@
   document.getElementById('svEditBackBtn').addEventListener('click', svBackToList);
   document.getElementById('svNewFeedbackBtn').addEventListener('click', ()=> svOpenEditor(null, 'feedback'));
   document.getElementById('svNewSurveyBtn').addEventListener('click', ()=> svOpenEditor(null, 'survey'));
+
+  /* ---------- Import: turn a sample form (text lines / table rows) into questions ----------
+     items: [{ t:'p', text, lvl? }] for paragraphs/lines, [{ t:'row', cells:[...] }] for table rows. */
+  var SV_SCALE_WORDS = [
+    'sangat tidak setuju','tidak setuju','kurang setuju','tidak pasti','neutral','neutral/tidak pasti','sederhana','setuju','sangat setuju',
+    'strongly disagree','disagree','somewhat disagree','neither agree nor disagree','neither','agree','somewhat agree','strongly agree',
+    'sangat lemah','lemah','kurang memuaskan','memuaskan','baik','sangat baik','cemerlang','sangat memuaskan','tidak memuaskan','sangat tidak memuaskan',
+    'very poor','poor','fair','average','good','very good','excellent','very dissatisfied','dissatisfied','satisfied','very satisfied'
+  ];
+  function svNorm(s){ return String(s == null ? '' : s).replace(/[ \t]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function svIsScaleWord(s){
+    const x = svNorm(s).toLowerCase().replace(/^\(?\d\)?\s*[=:.\-–]?\s*/, '').replace(/[()]/g, '').trim();
+    return !!x && SV_SCALE_WORDS.includes(x);
+  }
+  function svIsScaleNum(s){ return /^\(?[1-5]\)?$/.test(svNorm(s)); }
+  function svScaleOf(list){
+    const vals = list.map(svNorm).filter(Boolean);
+    if(vals.length < 3) return null;
+    const words = vals.filter(svIsScaleWord).length, nums = vals.filter(svIsScaleNum).length;
+    if(words >= 3 && words >= vals.length - 1) return { low: vals[0].replace(/^\(?\d\)?\s*[=:.\-–]?\s*/, ''), high: vals[vals.length - 1].replace(/^\(?\d\)?\s*[=:.\-–]?\s*/, '') };
+    if(nums >= 4 && nums === vals.length) return { low:'', high:'' };
+    return null;
+  }
+  function svInlineScale(text){
+    // "1 = Sangat tidak setuju ... 5 = Sangat setuju" or "Sangat Tidak Setuju | Tidak Setuju | ... "
+    const m = /\b1\s*[=:\-–]\s*([^,;|\d]+?)\s*(?:[,;|]|\s2\b|$)[\s\S]*?\b5\s*[=:\-–]\s*([^,;|\d]+)/i.exec(text);
+    if(m) return { low: svNorm(m[1]).replace(/[.,;]$/, ''), high: svNorm(m[2]).replace(/[.,;]$/, ''), exact: true };
+    const parts = text.split(/\s*(?:\||\/|\t|\s{2,})\s*/);
+    return svScaleOf(parts);
+  }
+  var SV_OPT_RE = /^(?:\(?[a-hA-H][).:]|\([a-hA-H]\)|[-•▪◦○●□☐❑■◻✓✔*]|\(\s*\)|\[\s*\])\s+/;
+  var SV_NUM_RE = /^(?:(?:soalan|question|q)\s*)?(?:\d{1,2}|[ivx]{1,4})\s*[.)\-–:]\s*|^(?:soalan|question|q)\s*\d{1,2}\s*/i;
+  var SV_LONG_RE = /\b(cadangan|komen|ulasan|pandangan|maklum balas lain|nyatakan|jelaskan|huraikan|terangkan|mengapa|kenapa|apa(kah)? yang|bagaimana .* (boleh|dapat) .*(baik|tambah)|penambahbaikan|suggest|comment|feedback|why|explain|describe|what (did|do|would|could)|how (can|could) we|improve|other(s)?\b.*:?$)/i;
+  var SV_YESNO_START = /^(adakah|apakah anda (akan|pernah)|do(es)? (you|the|this)|did (you|the|this)|would you|will (you|the)|are (you|the)|is (the|this)|was (the|this)|were (the|you)|have you|has the)\b/i;
+  var SV_RATE_HINT = /(nilai(kan)?|penilaian|skala|rate|rating|scale|tahap|sejauh mana|how (satisfied|would you rate|likely))/i;
+  var SV_MULTI_HINT = /(pilih (semua|lebih)|boleh pilih lebih|tandakan semua|select all|tick all|all that apply|more than one)/i;
+  var SV_SKIP_RE = /^(bahagian|section|part|arahan|instructions?|sila (tandakan|bulatkan|isi|jawab|nilai)|please (tick|circle|rate|answer|fill)|terima kasih|thank you|borang|form\b|maklumat peserta|participant (details|information)|skala|scale|petunjuk|legend|key\s*:)/i;
+  var SV_IDENT_RE = /^(nama( penuh)?|name|no\.?\s*(pekerja|staf|kakitangan|k\/p|kp|ic)|staff\s*(no|id|number)|jabatan|department|unit|bahagian\s*\/|jawatan|position|designation|gred|grade|tarikh|date|tempat|venue|tandatangan|signature|e-?mel|email|no\.?\s*tel(efon)?|phone|syarikat|company|organisasi|organi[sz]ation|program(me)?|kursus|course|fasilitator|facilitator|penceramah|speaker|tajuk|title)\s*[:：]?\s*(_+|\.{3,}|-{3,})?\s*$/i;
+
+  var SV_IDENT_WORDS = /^(nama|name|no\.?\s|nombor|staff|jabatan|department|unit|jawatan|position|designation|gred|grade|tarikh|date|tempat|venue|tandatangan|signature|e-?mel|email|telefon|phone|syarikat|company|organisasi|organi[sz]ation|program|kursus|course|fasilitator|facilitator|penceramah|speaker|tajuk|title|lokasi|location|masa|time)\b/i;
+  function svIsIdentLine(t){
+    if(SV_IDENT_RE.test(t)) return true;
+    const m = /^([^:：?]{1,32})[:：]\s*(_*|\.*|-*|\s*)$/.exec(t);
+    return !!(m && SV_IDENT_WORDS.test(m[1].trim()) && !SV_LONG_RE.test(m[1]));
+  }
+  function svCleanQ(text){ return svNorm(text).replace(SV_NUM_RE, '').replace(/\s*[_.]{3,}\s*$/, '').replace(/\s*\*\s*$/, '').trim(); }
+  function svLooksHeading(text){
+    const t = svNorm(text);
+    if(SV_SKIP_RE.test(t)) return true;
+    if(!SV_NUM_RE.test(t) && !/[?:.]$/.test(t) && t.split(/\s+/).length <= 6 && /(evaluation|feedback|maklum balas|penilaian (program|kursus|latihan)|soal selidik|survey|questionnaire|borang)/i.test(t)) return true;
+    const letters = t.replace(/[^A-Za-z]/g, '');
+    return letters.length >= 4 && letters === letters.toUpperCase() && !/[?]/.test(t) && t.length <= 70 && !SV_NUM_RE.test(t);
+  }
+
+  function svParseItems(items){
+    const qs = [];
+    let scale = null, cur = null;
+    const push = q => { if(q && q.text && qs.length < 50) qs.push(q); };
+    const startQ = (text, extra) => { push(cur); cur = { text: svCleanQ(text).slice(0, 300), options: [], fromRow: false, ...(extra || {}) }; };
+
+    items.forEach(it=>{
+      if(it.t === 'row'){
+        const cells = (it.cells || []).map(svNorm);
+        const filled = cells.filter(Boolean);
+        if(!filled.length) return;
+        const scaleCells = filled.filter(c=> svIsScaleWord(c) || svIsScaleNum(c));
+        const otherCells = filled.filter(c=> !(svIsScaleWord(c) || svIsScaleNum(c)));
+        const sc = svScaleOf(scaleCells);
+        if(sc && otherCells.length <= 2 && otherCells.every(c=> c.length <= 20 && !/[?]/.test(c))){ scale = (sc.low || sc.high) ? sc : (scale || sc); return; }
+        // first meaningful text cell is the question ("No." / number columns skipped)
+        let idx = cells.findIndex(c=> c && !/^\(?\d{1,2}[.)]?\)?$/.test(c) && !/^(bil|no)\.?$/i.test(c));
+        if(idx < 0) return;
+        const text = cells[idx];
+        if(svLooksHeading(text) || svIsIdentLine(text) || /^(soalan|question|item|kenyataan|statement|perkara|aspek|kriteria|criteria)s?$/i.test(text)) { push(cur); cur = null; return; }
+        const rest = cells.slice(idx + 1).filter(Boolean);
+        const restLooksOpts = rest.length >= 2 && rest.every(c=> c.length <= 40) && !rest.every(c=> svIsScaleNum(c) || /^[✓✔x☐□○●\s]*$/i.test(c));
+        startQ(text, { fromRow: true });
+        if(restLooksOpts) cur.options = rest.slice(0, 30);
+        return;
+      }
+      const raw = svNorm(it.text);
+      if(!raw) return;
+      // a line that is itself the rating scale
+      const sc = svInlineScale(raw);
+      if(sc && (sc.low || sc.high) && !/[?]$/.test(raw) && raw.split(/\s+/).length <= 30){ scale = sc; if(sc.exact || SV_SKIP_RE.test(raw) || svScaleOf(raw.split(/\s*(?:\||\/|\t|\s{2,})\s*/))) return; }
+      if(svIsIdentLine(raw)) return;
+      if(svLooksHeading(raw)){ push(cur); cur = null; return; }
+      const words = raw.split(/\s+/).length;
+      const bareOpt = cur && !cur.fromRow && /[?:]$/.test(cur.text) && !SV_LONG_RE.test(cur.text) && !SV_YESNO_START.test(cur.text)
+        && words <= 6 && raw.length <= 48 && !/[?.:;]$/.test(raw) && !SV_NUM_RE.test(raw);
+      const isOpt = SV_OPT_RE.test(raw) || (it.lvl > 0 && cur) || bareOpt;
+      if(isOpt && cur){
+        const many = raw.split(/\s*(?:\(\s*\)|\[\s*\]|[☐□○❑◻])\s*/).map(x=> x.trim()).filter(Boolean);
+        const list = many.length >= 2 ? many : [raw.replace(SV_OPT_RE, '')];
+        list.forEach(o=>{ o = o.replace(/\s*[_.]{3,}\s*$/, '').trim(); if(o) cur.options.push(o.slice(0, 120)); });
+        return;
+      }
+      // inline options: "Ya / Tidak", "( ) Ya ( ) Tidak"
+      startQ(raw.replace(/(\(\s*\)|\[\s*\]|[☐□○])\s*[^()[\]☐□○]+/g, '').trim() || raw);
+      const inl = raw.match(/(?:\(\s*\)|\[\s*\]|[☐□○])\s*([^()[\]☐□○]+)/g);
+      if(inl && inl.length >= 2) cur.options = inl.map(x=> svNorm(x.replace(/^(\(\s*\)|\[\s*\]|[☐□○])\s*/, ''))).filter(Boolean);
+    });
+    push(cur);
+
+    return qs.map(q=>{
+      let text = q.text.replace(/\s*\((ya|yes)\s*\/\s*(tidak|no)\)\s*$/i, ()=>{ q.yn = true; return ''; })
+                       .replace(/\s*\(\s*1\s*[-–]\s*5\s*\)\s*$/i, ()=>{ q.r15 = true; return ''; }).trim();
+      const opts = q.options.filter(Boolean);
+      const out = { type:'rating', text, required:true, options:[], low:'', high:'' };
+      const isYesNo = list => list.length === 2 && /^(ya|yes)$/i.test(list[0]) && /^(tidak|no)$/i.test(list[1]);
+      const optScale = opts.length >= 3 ? svScaleOf(opts) : null;
+      if(q.yn || isYesNo(opts)){ out.type = 'yesno'; }
+      else if(q.r15){ out.type = 'rating'; }
+      else if(optScale){ out.type = 'rating'; if(optScale.low || optScale.high){ out.low = optScale.low; out.high = optScale.high; } }
+      else if(opts.length >= 2){ out.type = SV_MULTI_HINT.test(text) ? 'multi' : 'single'; out.options = opts.slice(0, 30); }
+      else if(SV_LONG_RE.test(text) && !SV_RATE_HINT.test(text)){ out.type = 'long'; out.required = false; }
+      else if(SV_YESNO_START.test(text) && !q.fromRow){ out.type = 'yesno'; }
+      else if(q.fromRow || scale || SV_RATE_HINT.test(text) || !/[?]$/.test(text)){ out.type = 'rating'; }
+      else { out.type = 'long'; out.required = false; }
+      if(out.type === 'rating' && !out.low && !out.high){
+        if(scale && (scale.low || scale.high)){ out.low = scale.low; out.high = scale.high; }
+        else if(SV_RATE_HINT.test(text) || /[?]$/.test(text)){ out.low = 'Sangat lemah'; out.high = 'Cemerlang'; }
+        else { out.low = 'Sangat tidak setuju'; out.high = 'Sangat setuju'; }
+      }
+      out.low = out.low.slice(0, 40); out.high = out.high.slice(0, 40);
+      return out;
+    }).filter(q=> q.text.length >= 3);
+  }
+  function svItemsFromText(text){
+    return String(text || '').replace(/\r/g, '').split('\n').map(line=>{
+      if(line.includes('\t')){ const cells = line.split('\t'); if(cells.filter(c=> c.trim()).length >= 2) return { t:'row', cells }; }
+      return { t:'p', text: line };
+    }).filter(it=> it.t === 'row' || svNorm(it.text));
+  }
+
+  /* ---------- Import: read a file into items ---------- */
+  async function svReadDocxItems(buf){
+    const files = await unzipEntries(buf, (name, size)=> name === 'word/document.xml' && size <= 12 * 1024 * 1024);
+    if(!files['word/document.xml']) throw new Error('not-docx');
+    const doc = new DOMParser().parseFromString(files['word/document.xml'], 'application/xml');
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const textOf = node=>{
+      let s = '';
+      const walk = n=>{
+        for(const c of n.childNodes){
+          if(c.nodeType !== 1) continue;
+          if(c.localName === 't') s += c.textContent;
+          else if(c.localName === 'tab') s += '\t';
+          else if(c.localName === 'br' || c.localName === 'cr') s += ' ';
+          else if(c.localName === 'sym' || c.localName === 'checkBox') s += '☐ ';
+          else walk(c);
+        }
+      };
+      walk(node); return s;
+    };
+    const items = [];
+    const body = doc.getElementsByTagNameNS(W, 'body')[0];
+    if(!body) return items;
+    const visit = el=>{
+      for(const c of el.children){
+        if(c.localName === 'p'){
+          const lvlEl = c.getElementsByTagNameNS(W, 'ilvl')[0];
+          const isList = c.getElementsByTagNameNS(W, 'numPr').length > 0;
+          const text = textOf(c);
+          if(text.trim()) items.push({ t:'p', text, lvl: isList && lvlEl ? Number(lvlEl.getAttributeNS(W, 'val') || lvlEl.getAttribute('w:val') || 0) : 0 });
+        } else if(c.localName === 'tbl'){
+          for(const tr of c.children){
+            if(tr.localName !== 'tr') continue;
+            const cells = Array.from(tr.children).filter(tc=> tc.localName === 'tc').map(tc=> Array.from(tc.children).filter(p=> p.localName === 'p').map(textOf).join(' ').trim());
+            items.push({ t:'row', cells });
+          }
+        } else if(c.localName === 'sdt' || c.localName === 'sdtContent' || c.localName === 'customXml'){ visit(c); }
+      }
+    };
+    visit(body);
+    return items;
+  }
+  var SV_PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+  var SV_PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+  var svPdfjsPromise = null;
+  function svLoadPdfjs(){
+    if(!svPdfjsPromise) svPdfjsPromise = import(SV_PDFJS).then(lib=>{
+      try{
+        const blobUrl = URL.createObjectURL(new Blob([`import "${SV_PDFJS_WORKER}";`], { type:'text/javascript' }));
+        lib.GlobalWorkerOptions.workerPort = new Worker(blobUrl, { type:'module' });
+      }catch(e){ lib.GlobalWorkerOptions.workerSrc = SV_PDFJS_WORKER; }
+      return lib;
+    }).catch(e=>{ svPdfjsPromise = null; throw e; });
+    return svPdfjsPromise;
+  }
+  async function svReadPdfItems(buf){
+    const lib = await svLoadPdfjs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(buf) }).promise;
+    const items = [];
+    for(let p = 1; p <= Math.min(pdf.numPages, 20); p++){
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      // group text pieces into lines by their vertical position
+      const lines = [];
+      tc.items.forEach(it=>{
+        if(!it.str || !it.str.trim()) return;
+        const y = Math.round(it.transform[5]), x = it.transform[4];
+        let line = lines.find(l=> Math.abs(l.y - y) <= 3);
+        if(!line){ line = { y, parts: [] }; lines.push(line); }
+        line.parts.push({ x, s: it.str, w: it.width || 0 });
+      });
+      lines.sort((a,b)=> b.y - a.y).forEach(l=>{
+        l.parts.sort((a,b)=> a.x - b.x);
+        // a wide gap between pieces means separate table cells
+        const cells = []; let cur = null;
+        l.parts.forEach(pt=>{
+          if(cur && pt.x - (cur.end) < 14){ cur.s += (/\s$/.test(cur.s) || /^\s/.test(pt.s) ? '' : ' ') + pt.s; cur.end = pt.x + pt.w; }
+          else { cur = { s: pt.s, end: pt.x + pt.w }; cells.push(cur); }
+        });
+        const texts = cells.map(c=> c.s.trim()).filter(Boolean);
+        if(texts.length >= 3) items.push({ t:'row', cells: texts });
+        else items.push({ t:'p', text: texts.join(' ') });
+      });
+    }
+    return items;
+  }
+  async function svReadImportFile(file){
+    const name = file.name || '';
+    if(file.size > 15 * 1024 * 1024) throw new Error('too-big');
+    if(/\.docx$/i.test(name)) return svReadDocxItems(await file.arrayBuffer());
+    if(/\.xlsx$/i.test(name)){
+      const tables = await readXlsxTables(await file.arrayBuffer());
+      return tables.flatMap(t=> t.rows.map(r=> ({ t:'row', cells: Array.from(r || [], c=> c == null ? '' : String(c)) })));
+    }
+    if(/\.csv$/i.test(name)) return readCsvTable(await file.text())[0].rows.map(r=> ({ t:'row', cells: r }));
+    if(/\.pdf$/i.test(name)) return svReadPdfItems(await file.arrayBuffer());
+    if(/\.(txt|md|text)$/i.test(name) || /^text\//.test(file.type)) return svItemsFromText(await file.text());
+    if(/\.doc$/i.test(name)) throw new Error('old-doc');
+    if(/\.xls$/i.test(name)) throw new Error('old-xls');
+    throw new Error('unsupported');
+  }
+
+  /* ---------- Import modal ---------- */
+  var svImportParsed = [];
+  function svOpenImport(){
+    if(!svDraft) return;
+    svImportParsed = [];
+    document.getElementById('svImportFile').value = '';
+    document.getElementById('svImportText').value = '';
+    document.getElementById('svImportFileName').textContent = 'No file chosen';
+    document.getElementById('svImportReplace').checked = !svDraft.questions.length || !svEditingId;
+    document.getElementById('svImportReplaceRow').hidden = !svDraft.questions.length;
+    svRenderImportPreview('');
+    document.getElementById('svImportOverlay').hidden = false;
+  }
+  function svCloseImport(){ document.getElementById('svImportOverlay').hidden = true; }
+  function svRenderImportPreview(msg){
+    const box = document.getElementById('svImportPreview');
+    const btn = document.getElementById('svImportAddBtn');
+    btn.disabled = !svImportParsed.length;
+    btn.textContent = svImportParsed.length ? `Add ${svImportParsed.length} question${svImportParsed.length===1?'':'s'}` : 'Add questions';
+    if(!svImportParsed.length){ box.innerHTML = msg ? `<p class="sv-imp-msg">${escapeHtml(msg)}</p>` : ''; return; }
+    box.innerHTML = `<p class="sv-imp-msg">${svImportParsed.length} question${svImportParsed.length===1?'':'s'} found. Check the type of each one — you can change any of them in the form after adding.</p>
+      <ol class="sv-imp-list">${svImportParsed.map(q=> `<li><span class="sv-kind ${q.type==='long'||q.type==='short'?'survey':''}">${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)}</span> ${escapeHtml(q.text)}${q.options.length ? `<small>${q.options.map(escapeHtml).join(' · ')}</small>` : ''}${q.type==='rating' && (q.low||q.high) ? `<small>1 = ${escapeHtml(q.low)} · 5 = ${escapeHtml(q.high)}</small>` : ''}</li>`).join('')}</ol>`;
+  }
+  async function svImportRead(fromFile){
+    const fileInp = document.getElementById('svImportFile');
+    const text = document.getElementById('svImportText').value;
+    let items = [];
+    const btn = document.getElementById('svImportReadBtn'); btn.disabled = true;
+    try{
+      if(fromFile && fileInp.files[0]){
+        svRenderImportPreview('Reading the file…');
+        items = await svReadImportFile(fileInp.files[0]);
+      } else if(text.trim()){
+        items = svItemsFromText(text);
+      } else { svImportParsed = []; svRenderImportPreview('Choose a file or paste the questions first.'); return; }
+      svImportParsed = svParseItems(items);
+      svRenderImportPreview(svImportParsed.length ? '' : 'No questions found. Try pasting the questions as text — one question per line, with answer choices on the lines under it.');
+    }catch(e){
+      console.warn('import failed', e);
+      svImportParsed = [];
+      const m = String(e && e.message || '');
+      svRenderImportPreview(
+        m === 'old-doc' ? 'This is an old Word file (.doc). Open it in Word, choose Save As → Word Document (.docx), then upload that. Or copy the questions and paste them below.'
+      : m === 'old-xls' ? 'This is an old Excel file (.xls). Save it as .xlsx, then upload that.'
+      : m === 'too-big' ? 'The file is too large (over 15 MB).'
+      : m === 'unsupported' ? 'This file type is not supported. Use Word (.docx), PDF, Excel (.xlsx), CSV or text — or paste the questions below.'
+      : /pdf|import|fetch|module/i.test(m) ? 'The PDF reader could not load. Check your internet connection, or copy the questions from the PDF and paste them below.'
+      : 'Could not read this file. Copy the questions and paste them below instead.');
+    }finally{ btn.disabled = false; }
+  }
+  document.getElementById('svImportBtn').addEventListener('click', svOpenImport);
+  document.getElementById('svImportCancelBtn').addEventListener('click', svCloseImport);
+  document.getElementById('svImportOverlay').addEventListener('click', e=>{ if(e.target.id === 'svImportOverlay') svCloseImport(); });
+  document.getElementById('svImportPickBtn').addEventListener('click', ()=> document.getElementById('svImportFile').click());
+  document.getElementById('svImportFile').addEventListener('change', e=>{
+    const f = e.target.files[0];
+    document.getElementById('svImportFileName').textContent = f ? f.name : 'No file chosen';
+    if(f){ document.getElementById('svImportText').value = ''; svImportRead(true); }
+  });
+  document.getElementById('svImportReadBtn').addEventListener('click', ()=>{
+    const hasText = document.getElementById('svImportText').value.trim();
+    svImportRead(!hasText);
+  });
+  document.getElementById('svImportAddBtn').addEventListener('click', ()=>{
+    if(!svDraft || !svImportParsed.length) return;
+    const fresh = svImportParsed.map(q=> ({ id: svNewId('q'), type: q.type, text: q.text, required: q.required, options: q.options.slice(), low: q.low, high: q.high }));
+    const replace = document.getElementById('svImportReplace').checked;
+    svDraft.questions = (replace ? fresh : svDraft.questions.concat(fresh)).slice(0, 50);
+    svRenderQs();
+    svCloseImport();
+    showToast(`${fresh.length} question${fresh.length===1?'':'s'} added. Check them, then click Save form.`);
+  });
 
   /* ---------- detail: QR + dashboard ---------- */
   function svCurrent(){ return svForms.find(f=> f.id === svOpenId) || null; }
