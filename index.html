@@ -749,6 +749,34 @@
   .import-list li:first-child{ border-top:0; }
   .import-check{ display:flex; gap:9px; align-items:flex-start; font-size:13px; font-weight:600; margin-top:6px; cursor:pointer; }
   .import-check input{ width:18px; height:18px; accent-color:var(--accent); margin:1px 0 0; flex:none; }
+  /* ---------- Attendance (QR check-in) ---------- */
+  .att-head-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .att-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:16px; align-items:stretch; }
+  @media (max-width:820px){ .att-grid{ grid-template-columns:1fr; } }
+  .att-qr-card{ display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .att-qr-box{ width:220px; height:220px; border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:center; padding:6px; }
+  .att-qr-box canvas{ width:100%; height:100%; image-rendering:pixelated; }
+  .att-qr-wait{ font-size:12.5px; color:#5d6882; text-align:center; padding:10px; }
+  .att-link-row{ display:flex; gap:8px; width:100%; }
+  .att-link-row input{ flex:1; min-width:0; height:36px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:12.5px; }
+  .att-qr-actions{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .att-qr-actions a.btn{ text-decoration:none; }
+  .att-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .att-stats > div{ background:var(--surface-2); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:4px; }
+  .att-stat-num{ font-size:28px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
+  .att-stat-lbl{ font-size:12px; color:var(--text-muted); font-weight:600; }
+  .att-marks{ margin-top:14px; font-size:13px; color:var(--text-muted); line-height:1.55; }
+  .att-marks .btn{ margin-top:10px; }
+  .att-field-row{ display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:10px; }
+  .att-hint{ font-size:12px; color:var(--text-muted); margin:6px 2px 0; }
+  .att-check{ display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; margin:4px 0 0; }
+  .att-check input{ width:18px; height:18px; accent-color:var(--accent); }
+  .att-cat{ display:inline-block; padding:2px 9px; border-radius:100px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .att-cat.gt{ background:var(--accent-soft); color:var(--accent); }
+  .att-cat.luar{ background:var(--warning-soft); color:var(--warning); }
+  .att-match{ display:block; font-size:11px; font-weight:700; color:var(--success); margin-top:2px; }
+  .att-ev-title{ font-weight:700; color:var(--text); background:none; border:0; padding:0; cursor:pointer; text-align:left; font-size:inherit; }
+  .att-ev-title:hover{ color:var(--accent); text-decoration:underline; }
 </style>
 
 <script>
@@ -835,6 +863,7 @@
       <div class="dr-group">
         <button class="tab-btn nav-item" data-tab="markentry" type="button"><span class="ios-ic" style="--ic:#28a745" data-icon="pencil" data-size="18"></span><span class="nav-text"><span class="nav-label">Mark Entry</span><span class="nav-sub">Record marks for each talent</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item" data-tab="manageprogram" type="button"><span class="ios-ic" style="--ic:#00a2c7" data-icon="grid" data-size="18"></span><span class="nav-text"><span class="nav-label">Manage Program</span><span class="nav-sub">Add, edit or remove programs</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
+        <button class="tab-btn nav-item admin-only" data-tab="attendance" type="button"><span class="ios-ic" style="--ic:#ff2d55" data-icon="calendar" data-size="18"></span><span class="nav-text"><span class="nav-label">Attendance</span><span class="nav-sub">QR sign-in for GT &amp; outside participants</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
         <button class="tab-btn nav-item" data-tab="directory" type="button"><span class="ios-ic" style="--ic:#af52de" data-icon="users" data-size="18"></span><span class="nav-text"><span class="nav-label">Talent Directory</span><span class="nav-sub">Search, filter & export to Excel</span></span><span class="nav-chev" data-icon="chevronRight" data-size="14"></span></button>
       </div>
       <p class="dr-label">Reference</p>
@@ -1083,6 +1112,95 @@
       </table>
     </div>
     <p class="result-count" id="manageProgramCount"></p>
+  </section>
+
+  <!-- ===================== ATTENDANCE (QR check-in) ===================== -->
+  <section class="panel" id="panel-attendance">
+    <div id="attListView">
+      <div class="section-head">
+        <div>
+          <h2>Attendance</h2>
+          <p>Create a program, then share its QR code or link. GT talents and outside participants sign in on their own phone — no login needed.</p>
+        </div>
+        <button class="btn btn-primary admin-only" id="addAttEventBtn" type="button">+ New program</button>
+      </div>
+      <p class="empty-note" id="attNotice" hidden></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Program</th>
+              <th>Date &amp; time</th>
+              <th>Venue</th>
+              <th>Status</th>
+              <th class="actionscol">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="attEventsBody"></tbody>
+        </table>
+      </div>
+      <p class="result-count" id="attEventsCount"></p>
+    </div>
+
+    <div id="attDetailView" hidden>
+      <div class="section-head">
+        <div>
+          <button class="btn btn-ghost btn-sm" id="attBackBtn" type="button">← All programs</button>
+          <h2 id="attDetailTitle" style="margin-top:6px;">Program</h2>
+          <p id="attDetailMeta"></p>
+        </div>
+        <div class="att-head-actions">
+          <button class="btn" id="attEditBtn" type="button">✏️ Edit</button>
+          <button class="btn" id="attToggleBtn" type="button">Close sign-in</button>
+          <button class="btn btn-primary" id="attExportBtn" type="button"><span data-icon="download" data-size="16"></span>Excel</button>
+        </div>
+      </div>
+
+      <div class="att-grid">
+        <div class="card att-qr-card">
+          <div class="att-qr-box" id="attQrBox"><span class="att-qr-wait">Making QR code…</span></div>
+          <div class="att-link-row">
+            <input type="text" id="attLinkInput" readonly aria-label="Sign-in link">
+            <button class="btn btn-sm" id="attCopyBtn" type="button">Copy link</button>
+          </div>
+          <div class="att-qr-actions">
+            <button class="btn btn-sm" id="attQrPngBtn" type="button"><span data-icon="download" data-size="14"></span>QR image</button>
+            <button class="btn btn-sm" id="attPosterBtn" type="button">🖨️ Print QR poster</button>
+            <a class="btn btn-sm" id="attOpenFormBtn" href="#" target="_blank" rel="noopener">Open form ↗</a>
+          </div>
+        </div>
+        <div class="card att-stats-card">
+          <div class="att-stats">
+            <div><span class="att-stat-num" id="attStatTotal">0</span><span class="att-stat-lbl">Total present</span></div>
+            <div><span class="att-stat-num" id="attStatGt">0</span><span class="att-stat-lbl">GT participants</span></div>
+            <div><span class="att-stat-num" id="attStatLuar">0</span><span class="att-stat-lbl">Outside participants</span></div>
+          </div>
+          <div id="attMarksBox" class="att-marks"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:44px;">#</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Staff no. / IC</th>
+              <th>Company / organisation</th>
+              <th>Dept / unit</th>
+              <th>Position</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Signed in</th>
+              <th class="actionscol"></th>
+            </tr>
+          </thead>
+          <tbody id="attCheckinsBody"></tbody>
+        </table>
+      </div>
+      <p class="result-count" id="attCheckinsCount"></p>
+    </div>
   </section>
 
   <!-- ===================== DIRECTORY ===================== -->
@@ -1414,6 +1532,54 @@
 </div>
 
 <!-- Confirm modal -->
+<!-- Attendance program add/edit modal -->
+<div class="modal-overlay" id="attModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="attModalTitle" style="max-width:480px; max-height:calc(100vh - 40px); overflow:auto;">
+    <h3 id="attModalTitle">New program</h3>
+    <p class="modal-sub">These details show at the top of the sign-in form and in the Excel list.</p>
+    <div class="field">
+      <label for="attTitleInput">Program title</label>
+      <input type="text" id="attTitleInput" maxlength="150" placeholder="e.g. Genco Talent Program — Module 2 Session 1">
+    </div>
+    <div class="att-field-row">
+      <div class="field">
+        <label for="attDateInput">Date</label>
+        <input type="date" id="attDateInput">
+      </div>
+      <div class="field">
+        <label for="attStartInput">Start</label>
+        <input type="time" id="attStartInput">
+      </div>
+      <div class="field">
+        <label for="attEndInput">End</label>
+        <input type="time" id="attEndInput">
+      </div>
+    </div>
+    <div class="field">
+      <label for="attVenueInput">Venue</label>
+      <input type="text" id="attVenueInput" maxlength="150" placeholder="e.g. Bilik Mesyuarat Aras 5, Wisma TNB Genco">
+    </div>
+    <div class="field">
+      <label for="attOrganiserInput">Organiser</label>
+      <input type="text" id="attOrganiserInput" maxlength="150">
+    </div>
+    <div class="field">
+      <label for="attFacilitatorInput">Facilitator / speaker</label>
+      <input type="text" id="attFacilitatorInput" maxlength="150" placeholder="Optional">
+    </div>
+    <div class="field">
+      <label for="attProgramSelect">Merit program (optional)</label>
+      <select id="attProgramSelect"></select>
+      <p class="att-hint">Link a program to give GT talents who sign in their marks in one click.</p>
+    </div>
+    <label class="att-check"><input type="checkbox" id="attOpenInput" checked> Sign-in is open</label>
+    <div class="modal-actions">
+      <button class="btn" id="attCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="attSaveBtn" type="button">Save program</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="confirmModalOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" style="max-width:360px;">
     <h3 id="confirmModalTitle">Remove program?</h3>
@@ -1754,6 +1920,7 @@
       if(btn.dataset.tab === 'directory') renderDirectory();
       if(btn.dataset.tab === 'overview') renderOverview();
       if(btn.dataset.tab === 'settings') renderSettingsInfo();
+      if(btn.dataset.tab === 'attendance') renderAttendance();
       window.scrollTo({ top:0, behavior:'smooth' });
     });
   });
@@ -1956,8 +2123,9 @@
      GENERIC CONFIRM MODAL (used by program / participant / user removal)
   ============================================================ */
   let pendingConfirmAction = null;
-  function openConfirm(title, message, onConfirm){
+  function openConfirm(title, message, onConfirm, okLabel){
     document.getElementById('confirmModalTitle').textContent = title;
+    document.getElementById('confirmOkBtn').textContent = okLabel || 'Remove';
     document.getElementById('confirmModalBody').textContent = message;
     pendingConfirmAction = onConfirm;
     document.getElementById('confirmModalOverlay').hidden = false;
@@ -2248,7 +2416,7 @@
 
   async function onFirebaseUser(user){
     if(!user){
-      stopRoles(); stopYearSubscriptions();
+      stopRoles(); stopYearSubscriptions(); stopAttendance();
       currentUser = null; users = [];
       document.getElementById('userPill').hidden = true;
       document.getElementById('logoutBtn').hidden = true;
@@ -2276,6 +2444,7 @@
     if(!role.owner && user.displayName && !role.displayName) me.displayName = user.displayName;
     setCurrentUser(me);
     subscribeToYear(currentYear, { resetFirst: true });
+    startAttendance();
     stopRoles();
     if(me.role === 'admin'){
       unsubRoles = db.collection('roles').onSnapshot(snap=>{
@@ -2284,7 +2453,7 @@
         const mine = users.find(u=>u.id === email);
         if(mine && currentUser && (mine.role !== currentUser.role || mine.displayName !== currentUser.displayName)){
           currentUser = { ...currentUser, role: mine.role, displayName: mine.displayName };
-          applyRoleUI(); renderAll();
+          applyRoleUI(); renderAll(); startAttendance();
         }
         renderUsers();
       }, err=>{ console.warn('roles snapshot error', err); });
@@ -4359,6 +4528,413 @@
     renderDirectory();
     if(isAdminUser()) renderUsers(); else document.getElementById('usersBody').innerHTML = '';
     if(document.getElementById('panel-settings').classList.contains('active')) renderSettingsInfo();
+    if(typeof renderAttendance === 'function' && attOpenId) renderAttDetail();
+  }
+
+  /* ============================================================
+     ATTENDANCE — programs with a QR code / link that GT talents and
+     outside participants use to sign in (hadir.html, no login).
+     Needs the Firebase database (GitHub Pages). Data:
+       att_events/{id}                program details (admins write)
+       att_events/{id}/checkins/{id}  one per participant
+         gt_<staff no.>  or  luar_<phone>   (stops double sign-ins)
+  ============================================================ */
+  var ATT_COL = 'att_events';
+  var ATT_DEFAULT_ORGANISER = 'Nurture Talent Development (NTD), People Experience (PEX), TNB Genco';
+  var ATT_QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  var attEvents = [], attUnsub = null, attEventsLoaded = false, attError = '';
+  var attCheckins = [], attCheckinsUnsub = null, attOpenId = null, editingAttId = null;
+
+  function attAvailable(){ return !!(usingDb && fbAuth); }
+  function attCheckinsCol(id){ return ATT_COL + '/' + id + '/checkins'; }
+  function stopAttCheckins(){ if(attCheckinsUnsub){ try{ attCheckinsUnsub(); }catch(e){} attCheckinsUnsub = null; } attCheckins = []; }
+  function stopAttendance(){
+    if(attUnsub){ try{ attUnsub(); }catch(e){} attUnsub = null; }
+    stopAttCheckins();
+    attEvents = []; attEventsLoaded = false; attOpenId = null; attError = '';
+    showAttList();
+  }
+  function startAttendance(){
+    stopAttendance();
+    if(!attAvailable() || !isAdminUser()){ renderAttendance(); return; }
+    attUnsub = db.collection(ATT_COL).onSnapshot(snap=>{
+      attEvents = snap.docs.map(d=>({ id:d.id, ...d.data() }))
+        .sort((a,b)=> String(b.date||'').localeCompare(String(a.date||'')) || (b.createdAt||0) - (a.createdAt||0));
+      attEventsLoaded = true; attError = '';
+      renderAttendance();
+    }, err=>{
+      console.warn('attendance snapshot error', err);
+      attEventsLoaded = true;
+      attError = (err && /permission/i.test(err.code || err.message || '')) ? 'rules' : 'other';
+      renderAttendance();
+    });
+  }
+
+  /* ---------- formatting ---------- */
+  function attDateLabel(iso){
+    if(!iso) return '';
+    const d = new Date(iso + 'T00:00:00');
+    return isNaN(d) ? String(iso) : d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'long', year:'numeric' });
+  }
+  function attTimeLabel(t){
+    if(!t) return '';
+    const [h, m] = String(t).split(':').map(Number);
+    if(isNaN(h)) return String(t);
+    return ((h % 12) || 12) + ':' + String(m || 0).padStart(2,'0') + (h < 12 ? ' am' : ' pm');
+  }
+  function attWhen(ev){
+    const time = [attTimeLabel(ev.timeStart), attTimeLabel(ev.timeEnd)].filter(Boolean).join(' – ');
+    return [attDateLabel(ev.date), time].filter(Boolean).join(' · ');
+  }
+  function attAtDate(c){
+    const a = c && c.at;
+    if(!a) return null;
+    if(typeof a.toDate === 'function') return a.toDate();
+    if(typeof a.seconds === 'number') return new Date(a.seconds * 1000);
+    const d = new Date(a); return isNaN(d) ? null : d;
+  }
+  function attAtLabel(c){
+    const d = attAtDate(c);
+    return d ? d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true }) : '—';
+  }
+  function attLink(ev){ return new URL('hadir.html?e=' + encodeURIComponent(ev.id), location.href).href; }
+  function attTalentFor(c){
+    if(!c || c.category !== 'gt' || !c.idNo) return null;
+    const id = String(c.idNo).trim();
+    return talents.find(t=> String(t.id) === id || String(t.staffId) === id) || null;
+  }
+  function attSorted(){
+    return attCheckins.slice().sort((a,b)=> ((attAtDate(a)||0) - (attAtDate(b)||0)));
+  }
+
+  /* ---------- list view ---------- */
+  function showAttList(){
+    attOpenId = null;
+    const lv = document.getElementById('attListView'), dv = document.getElementById('attDetailView');
+    if(lv) lv.hidden = false;
+    if(dv) dv.hidden = true;
+  }
+  function renderAttendance(){
+    const body = document.getElementById('attEventsBody');
+    if(!body) return;
+    const notice = document.getElementById('attNotice');
+    const addBtn = document.getElementById('addAttEventBtn');
+    let note = '';
+    if(!attAvailable()) note = 'Attendance works on the live portal on GitHub Pages (Firebase). It is not available in this copy.';
+    else if(attError === 'rules') note = 'The database refused access to attendance. Publish the new firestore.rules in Firebase (Firestore Database → Rules), then reload this page.';
+    else if(attError) note = 'Could not load attendance. Check your connection and reload the page.';
+    notice.hidden = !note; notice.textContent = note;
+    addBtn.disabled = !attAvailable() || !!attError;
+
+    if(attOpenId){ renderAttDetail(); return; }
+    if(!attAvailable() || attError){ body.innerHTML = ''; document.getElementById('attEventsCount').textContent = ''; return; }
+    if(!attEventsLoaded){ body.innerHTML = `<tr><td colspan="5" class="empty-row">Loading…</td></tr>`; return; }
+    body.innerHTML = attEvents.map(ev=>`
+      <tr>
+        <td><button class="att-ev-title" type="button" data-att-open="${escapeHtml(ev.id)}">${escapeHtml(ev.title || 'Untitled program')}</button></td>
+        <td>${escapeHtml(attWhen(ev)) || '—'}</td>
+        <td>${escapeHtml(ev.venue || '—')}</td>
+        <td>${ev.open ? '<span class="pill-status Pass"><span class="dot"></span>Open</span>' : '<span class="pill-status">Closed</span>'}</td>
+        <td class="actionscol">
+          <div class="row-actions">
+            <button class="btn btn-ghost btn-sm" title="QR code & attendance list" data-att-open="${escapeHtml(ev.id)}">📋</button>
+            <button class="btn btn-ghost btn-sm" title="Edit program" data-att-edit="${escapeHtml(ev.id)}">✏️</button>
+            <button class="btn btn-ghost btn-sm" title="Delete program" data-att-del="${escapeHtml(ev.id)}">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('') || `<tr><td colspan="5" class="empty-row">No programs yet. Click “+ New program” to make your first QR sign-in.</td></tr>`;
+    document.getElementById('attEventsCount').textContent = attEvents.length ? `${attEvents.length} program${attEvents.length===1?'':'s'}` : '';
+    body.querySelectorAll('[data-att-open]').forEach(b=> b.addEventListener('click', ()=> openAttEvent(b.dataset.attOpen)));
+    body.querySelectorAll('[data-att-edit]').forEach(b=> b.addEventListener('click', ()=>{ const ev = attEvents.find(e=>e.id===b.dataset.attEdit); if(ev) openAttModal(ev); }));
+    body.querySelectorAll('[data-att-del]').forEach(b=> b.addEventListener('click', ()=>{ const ev = attEvents.find(e=>e.id===b.dataset.attDel); if(ev) confirmDeleteAttEvent(ev); }));
+  }
+
+  /* ---------- detail view: QR, link, who signed in ---------- */
+  var attQrFor = null;
+  function openAttEvent(id){
+    const ev = attEvents.find(e=>e.id===id);
+    if(!ev) return;
+    stopAttCheckins();
+    attOpenId = id; attQrFor = null;
+    document.getElementById('attListView').hidden = true;
+    document.getElementById('attDetailView').hidden = false;
+    attCheckinsUnsub = db.collection(attCheckinsCol(id)).onSnapshot(snap=>{
+      attCheckins = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+      if(attOpenId === id) renderAttDetail();
+    }, err=>{ console.warn('checkins snapshot error', err); showToast('Could not load the attendance list.', true); });
+    renderAttDetail();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function renderAttDetail(){
+    const ev = attEvents.find(e=>e.id===attOpenId);
+    if(!ev){ stopAttCheckins(); showAttList(); renderAttendance(); return; }
+    document.getElementById('attDetailTitle').textContent = ev.title || 'Untitled program';
+    document.getElementById('attDetailMeta').textContent = [attWhen(ev), ev.venue, ev.open ? 'Sign-in open' : 'Sign-in closed'].filter(Boolean).join(' · ');
+    document.getElementById('attToggleBtn').textContent = ev.open ? 'Close sign-in' : 'Open sign-in';
+    const link = attLink(ev);
+    document.getElementById('attLinkInput').value = link;
+    document.getElementById('attOpenFormBtn').href = link;
+    if(attQrFor !== link){ attQrFor = link; drawAttQr(link); }
+
+    const rows = attSorted();
+    const gt = rows.filter(c=>c.category==='gt').length;
+    document.getElementById('attStatTotal').textContent = rows.length;
+    document.getElementById('attStatGt').textContent = gt;
+    document.getElementById('attStatLuar').textContent = rows.length - gt;
+    renderAttMarks(ev, rows);
+
+    const body = document.getElementById('attCheckinsBody');
+    body.innerHTML = rows.map((c,i)=>{
+      const t = attTalentFor(c);
+      return `<tr>
+        <td class="num">${i+1}</td>
+        <td>${escapeHtml(c.name || '')}${t ? `<span class="att-match">✓ Talent · ${escapeHtml(groupLabel(t.group))}</span>` : ''}</td>
+        <td>${c.category==='gt' ? '<span class="att-cat gt">GT</span>' : '<span class="att-cat luar">Outside</span>'}</td>
+        <td class="num">${escapeHtml(c.idNo || '—')}</td>
+        <td>${escapeHtml(c.org || '—')}</td>
+        <td>${escapeHtml(c.dept || '—')}</td>
+        <td>${escapeHtml(c.position || '—')}</td>
+        <td class="num">${escapeHtml(c.phone || '—')}</td>
+        <td>${escapeHtml(c.email || '—')}</td>
+        <td class="num">${escapeHtml(attAtLabel(c))}</td>
+        <td class="actionscol"><div class="row-actions"><button class="btn btn-ghost btn-sm" title="Remove from list" data-att-rm="${escapeHtml(c.id)}">🗑️</button></div></td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="11" class="empty-row">No one has signed in yet. Show the QR code at the venue or send the link.</td></tr>`;
+    document.getElementById('attCheckinsCount').textContent = rows.length ? `${rows.length} signed in · updates live` : '';
+    body.querySelectorAll('[data-att-rm]').forEach(b=> b.addEventListener('click', ()=>{
+      const c = attCheckins.find(x=>x.id===b.dataset.attRm);
+      if(!c) return;
+      openConfirm('Remove from list?', `Remove ${c.name || 'this person'} from the attendance list of “${ev.title}”?`, async ()=>{
+        try{ await db.collection(attCheckinsCol(ev.id)).doc(c.id).delete(); showToast('Removed from the list.'); }
+        catch(e){ showToast('Could not remove — try again.', true); }
+      });
+    }));
+  }
+
+  /* ---------- marks for GT talents (linked merit program) ---------- */
+  function renderAttMarks(ev, rows){
+    const box = document.getElementById('attMarksBox');
+    if(!ev.programId){ box.innerHTML = 'Tip: edit this program and link a merit program to give GT talents their marks in one click.'; return; }
+    if(Number(ev.year) !== Number(currentYear)){
+      box.innerHTML = `Linked to a program in cycle ${escapeHtml(String(ev.year))}. Switch the cycle at the top to ${escapeHtml(String(ev.year))} to give marks.`;
+      return;
+    }
+    const prog = programs.find(p=>p.id===ev.programId);
+    if(!prog){ box.innerHTML = 'The linked merit program has been removed. Edit this program to choose another.'; return; }
+    const pts = Number(prog.points);
+    const matched = []; const seen = new Set();
+    rows.forEach(c=>{ const t = attTalentFor(c); if(t && !seen.has(t.id)){ seen.add(t.id); matched.push(t); } });
+    const todo = matched.filter(t=> Number(t.marks && t.marks[prog.id]) !== pts);
+    const unknown = rows.filter(c=> c.category==='gt' && !attTalentFor(c)).length;
+    box.innerHTML = `Merit program: <b>${escapeHtml(prog.label)}</b> (${pts} mark${pts===1?'':'s'}).<br>`
+      + `${matched.length} GT talent${matched.length===1?'':'s'} matched by staff no.${todo.length < matched.length ? ` · ${matched.length - todo.length} already have the marks` : ''}.`
+      + (unknown ? `<br>${unknown} GT sign-in${unknown===1?'':'s'} did not match any talent in cycle ${currentYear} — check the staff no.` : '')
+      + (todo.length ? `<br><button class="btn btn-primary btn-sm" id="attGiveMarksBtn" type="button">Give ${pts} mark${pts===1?'':'s'} to ${todo.length} talent${todo.length===1?'':'s'}</button>` : '');
+    const btn = document.getElementById('attGiveMarksBtn');
+    if(btn) btn.addEventListener('click', ()=>{
+      openConfirm('Give marks?', `Record ${pts} mark${pts===1?'':'s'} for “${prog.label}” for ${todo.length} talent${todo.length===1?'':'s'} who signed in to “${ev.title}”?`, async ()=>{
+        todo.forEach(t=> setMark(t.id, prog.id, pts));
+        renderMarkEntry();
+        showToast(`Marks recorded for ${todo.length} talent${todo.length===1?'':'s'}.`);
+        logActivity(`Gave “${prog.label}” marks to ${todo.length} talent${todo.length===1?'':'s'} from attendance “${ev.title}”`);
+        renderAttDetail();
+      }, 'Give marks');
+    });
+  }
+
+  /* ---------- QR code ---------- */
+  var attQrLibPromise = null;
+  function loadQrLib(){
+    if(window.qrcode) return Promise.resolve(window.qrcode);
+    if(!attQrLibPromise) attQrLibPromise = new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = ATT_QR_LIB; s.async = true;
+      s.onload = ()=> window.qrcode ? resolve(window.qrcode) : reject(new Error('qr-missing'));
+      s.onerror = ()=>{ attQrLibPromise = null; reject(new Error('qr-load')); };
+      document.head.appendChild(s);
+    });
+    return attQrLibPromise;
+  }
+  async function makeQrCanvas(text, px){
+    const qrcode = await loadQrLib();
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), quiet = 4, cells = n + quiet * 2;
+    const scale = Math.max(2, Math.floor(px / cells));
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = cells * scale;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#0b1f4d';
+    for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) g.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+    return cv;
+  }
+  async function drawAttQr(link){
+    const box = document.getElementById('attQrBox');
+    box.innerHTML = '<span class="att-qr-wait">Making QR code…</span>';
+    try{
+      const cv = await makeQrCanvas(link, 440);
+      if(attQrFor !== link) return;
+      box.innerHTML = ''; box.appendChild(cv);
+    }catch(e){
+      box.innerHTML = '<span class="att-qr-wait">The QR code could not load. Check your internet connection — the link below still works.</span>';
+    }
+  }
+  function attCurrentEvent(){ return attEvents.find(e=>e.id===attOpenId) || null; }
+  document.getElementById('attCopyBtn').addEventListener('click', async ()=>{
+    const ev = attCurrentEvent(); if(!ev) return;
+    const link = attLink(ev);
+    try{ await navigator.clipboard.writeText(link); showToast('Link copied.'); }
+    catch(e){ const inp = document.getElementById('attLinkInput'); inp.focus(); inp.select(); showToast('Press Ctrl+C (or ⌘C) to copy the link.'); }
+  });
+  document.getElementById('attQrPngBtn').addEventListener('click', async ()=>{
+    const ev = attCurrentEvent(); if(!ev) return;
+    try{
+      const cv = await makeQrCanvas(attLink(ev), 1000);
+      cv.toBlob(blob=>{ if(blob) saveFile(blob, `QR-${slug(ev.title || 'attendance')}.png`); }, 'image/png');
+    }catch(e){ showToast('The QR code could not load. Check your internet connection.', true); }
+  });
+  document.getElementById('attPosterBtn').addEventListener('click', async ()=>{
+    const ev = attCurrentEvent(); if(!ev) return;
+    const w = window.open('', '_blank');
+    if(!w){ showToast('Allow pop-ups for this site to print the poster.', true); return; }
+    let img = '';
+    try{ img = (await makeQrCanvas(attLink(ev), 1000)).toDataURL('image/png'); }
+    catch(e){ w.close(); showToast('The QR code could not load. Check your internet connection.', true); return; }
+    const esc = escapeHtml;
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR kehadiran — ${esc(ev.title || '')}</title>
+      <style>
+        @page{ size:A4; margin:16mm; }
+        *{ box-sizing:border-box; } body{ margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#0b1f4d; text-align:center; }
+        .k{ font-size:14px; letter-spacing:.14em; text-transform:uppercase; color:#0a66d6; font-weight:800; margin-top:6mm; }
+        h1{ font-size:30px; line-height:1.2; margin:10px 0 8px; }
+        .m{ font-size:16px; color:#33415e; line-height:1.5; }
+        img{ width:120mm; height:120mm; margin:10mm auto 6mm; display:block; image-rendering:pixelated; }
+        .s{ font-size:22px; font-weight:800; margin:0; }
+        .s2{ font-size:15px; color:#33415e; margin:6px 0 0; }
+        .u{ font-size:12px; color:#5d6882; word-break:break-all; margin-top:8mm; }
+      </style></head><body>
+      <div class="k">Senarai Kehadiran · Attendance</div>
+      <h1>${esc(ev.title || '')}</h1>
+      <div class="m">${esc(attWhen(ev))}${ev.venue ? '<br>' + esc(ev.venue) : ''}</div>
+      <img src="${img}" alt="QR code">
+      <p class="s">Imbas untuk daftar kehadiran</p>
+      <p class="s2">Scan to sign in · Peserta GT &amp; peserta luar</p>
+      <div class="u">${esc(attLink(ev))}</div>
+      <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
+      </body></html>`);
+    w.document.close();
+  });
+
+  /* ---------- open / close, edit, delete ---------- */
+  document.getElementById('attBackBtn').addEventListener('click', ()=>{ stopAttCheckins(); showAttList(); renderAttendance(); });
+  document.getElementById('attEditBtn').addEventListener('click', ()=>{ const ev = attCurrentEvent(); if(ev) openAttModal(ev); });
+  document.getElementById('attToggleBtn').addEventListener('click', async ()=>{
+    const ev = attCurrentEvent(); if(!ev) return;
+    try{
+      await db.collection(ATT_COL).doc(ev.id).update({ open: !ev.open });
+      showToast(ev.open ? 'Sign-in closed. The form no longer accepts new names.' : 'Sign-in open.');
+    }catch(e){ showToast('Could not change sign-in — try again.', true); }
+  });
+  document.getElementById('attExportBtn').addEventListener('click', ()=>{ const ev = attCurrentEvent(); if(ev) exportAttendance(ev); });
+
+  function fillAttProgramSelect(selected){
+    const sel = document.getElementById('attProgramSelect');
+    const list = programs.filter(p=> p.points != null).slice().sort((a,b)=>(a.order||0)-(b.order||0));
+    sel.innerHTML = `<option value="">— None —</option>` + list.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`).join('');
+    sel.value = list.some(p=>p.id===selected) ? selected : '';
+  }
+  function openAttModal(ev){
+    editingAttId = ev ? ev.id : null;
+    document.getElementById('attModalTitle').textContent = ev ? 'Edit program' : 'New program';
+    document.getElementById('attTitleInput').value = ev ? (ev.title || '') : 'Genco Talent Program — ';
+    document.getElementById('attDateInput').value = ev ? (ev.date || '') : new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+    document.getElementById('attStartInput').value = ev ? (ev.timeStart || '') : '09:00';
+    document.getElementById('attEndInput').value = ev ? (ev.timeEnd || '') : '17:00';
+    document.getElementById('attVenueInput').value = ev ? (ev.venue || '') : '';
+    document.getElementById('attOrganiserInput').value = ev ? (ev.organiser || '') : ATT_DEFAULT_ORGANISER;
+    document.getElementById('attFacilitatorInput').value = ev ? (ev.facilitator || '') : '';
+    fillAttProgramSelect(ev && Number(ev.year) === Number(currentYear) ? ev.programId : '');
+    document.getElementById('attProgramSelect').disabled = !!(ev && ev.programId && Number(ev.year) !== Number(currentYear));
+    document.getElementById('attOpenInput').checked = ev ? !!ev.open : true;
+    document.getElementById('attModalOverlay').hidden = false;
+    setTimeout(()=> document.getElementById('attTitleInput').focus(), 30);
+  }
+  function closeAttModal(){ document.getElementById('attModalOverlay').hidden = true; editingAttId = null; }
+  async function saveAttFromModal(){
+    const v = id => document.getElementById(id).value.trim();
+    const title = v('attTitleInput');
+    if(title.length < 3){ showToast('Enter the program title.', true); document.getElementById('attTitleInput').focus(); return; }
+    if(!v('attDateInput')){ showToast('Choose the date.', true); return; }
+    const prev = editingAttId ? attEvents.find(e=>e.id===editingAttId) : null;
+    const progSel = document.getElementById('attProgramSelect');
+    const data = {
+      title, date: v('attDateInput'), timeStart: v('attStartInput'), timeEnd: v('attEndInput'),
+      venue: v('attVenueInput'), organiser: v('attOrganiserInput'), facilitator: v('attFacilitatorInput'),
+      open: document.getElementById('attOpenInput').checked
+    };
+    if(!progSel.disabled){ data.programId = progSel.value; data.year = currentYear; }
+    const btn = document.getElementById('attSaveBtn'); btn.disabled = true;
+    try{
+      if(prev){
+        await db.collection(ATT_COL).doc(prev.id).update(data);
+        showToast('Program updated.');
+      } else {
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+        await db.collection(ATT_COL).doc(id).set({ ...data, programId: data.programId || '', year: currentYear, createdAt: Date.now(),
+          createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+        logActivity('Created attendance “' + title + '”');
+        closeAttModal();
+        showToast('Program created. Share the QR code or link.');
+        const wait = (n)=>{ if(attEvents.some(e=>e.id===id)) openAttEvent(id); else if(n > 0) setTimeout(()=>wait(n-1), 150); };
+        wait(20);
+        return;
+      }
+      closeAttModal();
+    }catch(e){
+      showToast(/permission/i.test((e && (e.code || e.message)) || '') ? 'The database refused — publish the new Firestore rules first.' : 'Could not save — try again.', true);
+    }finally{ btn.disabled = false; }
+  }
+  function confirmDeleteAttEvent(ev){
+    openConfirm('Delete program?', `Delete “${ev.title}” and its whole attendance list? The QR code and link will stop working. This cannot be undone.`, async ()=>{
+      try{
+        const list = await readCollectionOnce(attCheckinsCol(ev.id));
+        for(const c of list) await db.collection(attCheckinsCol(ev.id)).doc(c.id).delete();
+        await db.collection(ATT_COL).doc(ev.id).delete();
+        if(attOpenId === ev.id){ stopAttCheckins(); showAttList(); }
+        showToast('Program deleted.'); logActivity('Deleted attendance “' + ev.title + '”');
+      }catch(e){ showToast('Could not delete — try again.', true); }
+    }, 'Delete');
+  }
+  document.getElementById('addAttEventBtn').addEventListener('click', ()=> openAttModal(null));
+  document.getElementById('attCancelBtn').addEventListener('click', closeAttModal);
+  document.getElementById('attSaveBtn').addEventListener('click', saveAttFromModal);
+  document.getElementById('attModalOverlay').addEventListener('click', e=>{ if(e.target.id === 'attModalOverlay') closeAttModal(); });
+
+  /* ---------- Excel ---------- */
+  async function exportAttendance(ev){
+    const rows = attSorted();
+    const gt = rows.filter(c=>c.category==='gt').length;
+    const sh = XL.sheet('Kehadiran', { cols:[6,34,12,18,32,26,22,16,30,20,12], freeze:{ col:0, row:13 }, tab:'FF0B1F4D' });
+    sh.set(0, 0, 'SENARAI KEHADIRAN PROGRAM', 'title');
+    const info = [['Tajuk Program', ev.title], ['Tarikh', attDateLabel(ev.date)],
+      ['Masa', [attTimeLabel(ev.timeStart), attTimeLabel(ev.timeEnd)].filter(Boolean).join(' – ')],
+      ['Tempat', ev.venue], ['Penganjur', ev.organiser], ['Fasilitator / Penceramah', ev.facilitator]];
+    info.forEach(([k, val], i)=>{ sh.set(2 + i, 0, k, 'key'); sh.merge(2 + i, 0, 2 + i, 1); sh.set(2 + i, 1, '', 'key'); sh.set(2 + i, 2, val || '', 'txt'); sh.merge(2 + i, 2, 2 + i, 5); });
+    [['Jumlah Peserta GT', gt], ['Jumlah Peserta Luar', rows.length - gt], ['Jumlah Kehadiran', rows.length]].forEach(([k, n], i)=>{
+      sh.set(8 + i, 0, k, 'key'); sh.merge(8 + i, 0, 8 + i, 1); sh.set(8 + i, 1, '', 'key'); sh.set(8 + i, 2, n, 'tot');
+    });
+    sh.row(12, 0, ['Bil.', 'Nama Penuh', 'Kategori', 'No. Pekerja / No. KP', 'Syarikat / Organisasi', 'Jabatan / Unit', 'Jawatan', 'No. Telefon', 'Emel', 'Masa Hadir', 'Talent?'], 'hdr');
+    rows.forEach((c, i)=>{
+      const t = attTalentFor(c);
+      const d = attAtDate(c);
+      sh.row(13 + i, 0, [i + 1, c.name || '', c.category === 'gt' ? 'Peserta GT' : 'Peserta Luar', c.idNo || '', c.org || '', c.dept || '', c.position || '',
+        c.phone || '', c.email || '', d ? d.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }) : '', t ? 'Ya' : ''],
+        ['num','txt','txt','txt','txt','txt','txt','txt','txt','txt','num']);
+    });
+    if(rows.length) sh.filter = 'A13:' + XL.ref(10, 12 + rows.length);
+    const blob = XL.book([sh], { title:'Senarai Kehadiran — ' + (ev.title || ''), author: currentUser ? (currentUser.displayName || currentUser.username) : 'Genco Talent Merit Portal' });
+    const ok = await saveFile(blob, `Kehadiran-${slug(ev.title || 'program')}-${ev.date || ''}.xlsx`);
+    if(ok) showToast('Attendance list downloaded.');
   }
 
   renderGuideline();
@@ -4366,3 +4942,313 @@
   showLoginScreen();
   connectDb();
 </script>
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1f4d">
+<meta name="robots" content="noindex">
+<title>Daftar Kehadiran · Genco Talent</title>
+<style>
+  :root{
+    --bg:#f1f4fa; --surface:#ffffff; --surface-2:#f6f8fc; --border:#dfe6f1;
+    --text:#0f1b33; --muted:#5d6882; --faint:#8792a8;
+    --navy:#0b1f4d; --accent:#0a66d6; --accent-soft:rgba(10,102,214,.10);
+    --orange:#c25a00; --orange-soft:#fdf0e3;
+    --ok:#12805a; --ok-soft:#e3f5ec; --err:#b3261e; --err-soft:#fbeaea;
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1222; --surface:#121b2e; --surface-2:#17223a; --border:#24324f;
+      --text:#e8eefb; --muted:#9aa7c3; --faint:#7280a0;
+      --accent:#4aa3ff; --accent-soft:rgba(74,163,255,.16);
+      --orange:#f0a35a; --orange-soft:#3a2612;
+      --ok:#3fcf96; --ok-soft:#0f2c22; --err:#ff8a80; --err-soft:#3a1514;
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{ background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%; }
+  .top{ background:var(--navy); color:#fff; padding:calc(18px + env(safe-area-inset-top)) 20px 64px; }
+  .top-in{ max-width:560px; margin:0 auto; }
+  .brand{ font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; opacity:.75; }
+  .top h1{ font-size:24px; line-height:1.2; margin:6px 0 0; font-weight:800; }
+  .wrap{ max-width:560px; margin:-44px auto 0; padding:0 14px calc(32px + env(safe-area-inset-bottom)); }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:0 1px 2px rgba(15,27,51,.05),0 12px 32px -18px rgba(15,27,51,.25); }
+  .card + .card{ margin-top:12px; }
+  .ev-title{ font-size:19px; font-weight:800; line-height:1.3; margin:0 0 10px; }
+  .ev-meta{ display:grid; gap:6px; margin:0; padding:0; list-style:none; color:var(--muted); font-size:14px; }
+  .ev-meta li{ display:grid; grid-template-columns:22px 1fr; gap:6px; }
+  .label{ font-size:13px; font-weight:700; color:var(--muted); margin:0 0 8px; }
+  .seg{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:18px; }
+  .seg button{ appearance:none; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); border-radius:14px; padding:12px 10px; font:inherit; font-weight:700; cursor:pointer; text-align:left; }
+  .seg button small{ display:block; font-weight:500; color:var(--muted); font-size:12px; margin-top:2px; }
+  .seg button[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+  .seg button[aria-pressed="true"] small{ color:var(--accent); opacity:.85; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+  .field label .opt{ font-weight:500; color:var(--faint); }
+  .field input{ width:100%; height:48px; padding:0 14px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-size:16px; }
+  .field input:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .field input[aria-invalid="true"]{ border-color:var(--err); }
+  .help{ font-size:12px; color:var(--faint); margin-top:5px; }
+  .btn{ appearance:none; width:100%; height:52px; border:0; border-radius:14px; background:var(--accent); color:#fff; font:inherit; font-size:16px; font-weight:800; cursor:pointer; margin-top:6px; }
+  .btn:disabled{ opacity:.6; cursor:default; }
+  .btn.sec{ background:var(--surface-2); color:var(--text); border:1.5px solid var(--border); font-weight:700; height:46px; font-size:15px; }
+  .msg{ border-radius:12px; padding:12px 14px; font-size:14px; margin-bottom:14px; }
+  .msg.err{ background:var(--err-soft); color:var(--err); }
+  .note{ font-size:12px; color:var(--faint); text-align:center; margin:12px 4px 0; }
+  .state{ text-align:center; padding:12px 4px 6px; }
+  .state .ic{ width:68px; height:68px; border-radius:50%; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; font-size:34px; }
+  .state .ic.ok{ background:var(--ok-soft); color:var(--ok); }
+  .state .ic.warn{ background:var(--orange-soft); color:var(--orange); }
+  .state h2{ font-size:20px; margin:0 0 6px; }
+  .state p{ color:var(--muted); margin:0 0 4px; }
+  .state .who{ font-weight:800; color:var(--text); font-size:17px; margin:12px 0 2px; }
+  .skeleton{ height:14px; border-radius:7px; background:var(--surface-2); margin:10px 0; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+  <header class="top"><div class="top-in">
+    <div class="brand">TNB Genco · Talent Management</div>
+    <h1>Daftar Kehadiran</h1>
+  </div></header>
+
+  <main class="wrap">
+    <section class="card" id="eventCard">
+      <div id="evLoading"><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:50%"></div><div class="skeleton" style="width:60%"></div></div>
+      <div id="evInfo" hidden>
+        <h2 class="ev-title" id="evTitle"></h2>
+        <ul class="ev-meta" id="evMeta"></ul>
+      </div>
+    </section>
+
+    <!-- sign-in form -->
+    <section class="card" id="formCard" hidden>
+      <div class="msg err" id="formErr" hidden></div>
+      <p class="label">Saya hadir sebagai</p>
+      <div class="seg" role="group" aria-label="Kategori peserta">
+        <button type="button" id="catGt" aria-pressed="true">Peserta GT<small>Genco Talent</small></button>
+        <button type="button" id="catLuar" aria-pressed="false">Peserta luar<small>Jemputan / lain-lain</small></button>
+      </div>
+      <form id="form" novalidate>
+        <div class="field" data-for="gt">
+          <label for="fStaff">No. pekerja</label>
+          <input id="fStaff" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="cth. 10085666">
+        </div>
+        <div class="field">
+          <label for="fName">Nama penuh</label>
+          <input id="fName" autocomplete="name" maxlength="120" placeholder="Seperti dalam kad pengenalan">
+        </div>
+        <div class="field" data-for="luar">
+          <label for="fOrg">Syarikat / organisasi</label>
+          <input id="fOrg" autocomplete="organization" maxlength="150" placeholder="cth. TNB Repair & Maintenance Sdn. Bhd.">
+        </div>
+        <div class="field" data-for="luar">
+          <label for="fPosition">Jawatan <span class="opt">(pilihan)</span></label>
+          <input id="fPosition" autocomplete="organization-title" maxlength="120">
+        </div>
+        <div class="field" data-for="gt">
+          <label for="fDept">Jabatan / unit <span class="opt">(pilihan)</span></label>
+          <input id="fDept" maxlength="150" placeholder="cth. Technology & Engineering">
+        </div>
+        <div class="field">
+          <label for="fPhone">No. telefon <span class="opt" id="phoneOpt">(pilihan)</span></label>
+          <input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="cth. 012-345 6789">
+          <div class="help" data-for="luar">Digunakan untuk mengelak pendaftaran berulang.</div>
+        </div>
+        <div class="field">
+          <label for="fEmail">Emel <span class="opt">(pilihan)</span></label>
+          <input id="fEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="nama@contoh.com">
+        </div>
+        <div class="field" data-for="luar">
+          <label for="fIc">No. pekerja / No. KP <span class="opt">(pilihan)</span></label>
+          <input id="fIc" autocomplete="off" maxlength="30">
+        </div>
+        <button class="btn" id="submitBtn" type="submit">Daftar kehadiran</button>
+      </form>
+      <p class="note">Maklumat ini hanya digunakan oleh Talent Management untuk rekod kehadiran program ini.</p>
+    </section>
+
+    <!-- states -->
+    <section class="card" id="stateCard" hidden>
+      <div class="state">
+        <div class="ic" id="stateIc"></div>
+        <h2 id="stateTitle"></h2>
+        <p class="who" id="stateWho" hidden></p>
+        <p id="stateText"></p>
+      </div>
+      <button class="btn sec" id="againBtn" type="button" hidden>Daftar peserta lain</button>
+    </section>
+  </main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDyTELpuKrSRM8CMfTlNm8w4cVg5si5fs4",
+    authDomain: "genco-talent-merit-portal.firebaseapp.com",
+    projectId: "genco-talent-merit-portal",
+    storageBucket: "genco-talent-merit-portal.firebasestorage.app",
+    messagingSenderId: "72618153927",
+    appId: "1:72618153927:web:1b7c4d5d5053cb52e7abe2"
+  };
+
+  const $ = id => document.getElementById(id);
+  const eventId = (new URLSearchParams(location.search).get('e') || '').trim();
+  const doneKey = 'hadir_' + eventId;
+  let fs = null, ev = null, cat = 'gt';
+
+  /* ---------- display helpers ---------- */
+  const MONTHS = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+  const DAYS = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+  function dateMs(iso){
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if(!m) return iso || '';
+    const d = new Date(+m[1], +m[2]-1, +m[3]);
+    return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  }
+  function timeMs(t){
+    const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if(!m) return '';
+    const h = +m[1], mm = m[2];
+    const part = h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam';
+    return `${(h % 12) || 12}:${mm} ${part}`;
+  }
+  function li(icon, text){ const el = document.createElement('li'); el.innerHTML = `<span aria-hidden="true">${icon}</span>`; const s = document.createElement('span'); s.textContent = text; el.appendChild(s); return el; }
+  function showEvent(){
+    $('evLoading').hidden = true; $('evInfo').hidden = false;
+    $('evTitle').textContent = ev.title || 'Program';
+    document.title = 'Daftar Kehadiran · ' + (ev.title || 'Program');
+    const meta = $('evMeta'); meta.innerHTML = '';
+    if(ev.date) meta.appendChild(li('📅', dateMs(ev.date)));
+    const time = [timeMs(ev.timeStart), timeMs(ev.timeEnd)].filter(Boolean).join(' – ');
+    if(time) meta.appendChild(li('🕘', time));
+    if(ev.venue) meta.appendChild(li('📍', ev.venue));
+    if(ev.facilitator) meta.appendChild(li('🎤', ev.facilitator));
+    if(ev.organiser) meta.appendChild(li('🏢', ev.organiser));
+  }
+  function showState(kind, title, text, who, again){
+    $('formCard').hidden = true; $('stateCard').hidden = false;
+    const ic = $('stateIc'); ic.className = 'ic ' + (kind === 'ok' ? 'ok' : 'warn'); ic.textContent = kind === 'ok' ? '✓' : '!';
+    $('stateTitle').textContent = title; $('stateText').textContent = text || '';
+    $('stateWho').hidden = !who; $('stateWho').textContent = who || '';
+    $('againBtn').hidden = !again;
+  }
+  function eventFailed(title, text){
+    $('evLoading').hidden = true;
+    $('eventCard').hidden = true;
+    showState('warn', title, text);
+  }
+
+  /* ---------- form ---------- */
+  function setCat(c){
+    cat = c;
+    $('catGt').setAttribute('aria-pressed', String(c === 'gt'));
+    $('catLuar').setAttribute('aria-pressed', String(c === 'luar'));
+    document.querySelectorAll('[data-for]').forEach(el=>{ el.hidden = el.dataset.for !== c; });
+    $('phoneOpt').hidden = c === 'luar';
+    $('formErr').hidden = true;
+    document.querySelectorAll('[aria-invalid]').forEach(el=> el.removeAttribute('aria-invalid'));
+  }
+  $('catGt').addEventListener('click', ()=> setCat('gt'));
+  $('catLuar').addEventListener('click', ()=> setCat('luar'));
+  function fail(msg, input){
+    const e = $('formErr'); e.textContent = msg; e.hidden = false;
+    if(input){ input.setAttribute('aria-invalid', 'true'); input.focus(); }
+    e.scrollIntoView({ behavior:'smooth', block:'center' });
+    return false;
+  }
+  const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
+  function collect(){
+    document.querySelectorAll('[aria-invalid]').forEach(el=> el.removeAttribute('aria-invalid'));
+    const name = clean($('fName').value);
+    const phone = $('fPhone').value.replace(/\D/g, '');
+    const email = clean($('fEmail').value).toLowerCase();
+    const d = { name, category: cat };
+    let id;
+    if(cat === 'gt'){
+      const staff = $('fStaff').value.replace(/\D/g, '');
+      if(!/^\d{4,12}$/.test(staff)) return fail('Masukkan no. pekerja anda (nombor sahaja).', $('fStaff'));
+      d.idNo = staff; id = 'gt_' + staff;
+    }
+    if(name.length < 2) return fail('Masukkan nama penuh anda.', $('fName'));
+    if(cat === 'luar'){
+      const org = clean($('fOrg').value);
+      if(org.length < 2) return fail('Masukkan nama syarikat atau organisasi anda.', $('fOrg'));
+      if(!/^\d{9,15}$/.test(phone)) return fail('Masukkan no. telefon yang sah, cth. 012-345 6789.', $('fPhone'));
+      d.org = org;
+      const pos = clean($('fPosition').value); if(pos) d.position = pos;
+      const ic = clean($('fIc').value); if(ic) d.idNo = ic;
+      id = 'luar_' + phone;
+    } else {
+      const dept = clean($('fDept').value); if(dept) d.dept = dept;
+      if(phone && !/^\d{9,15}$/.test(phone)) return fail('No. telefon tidak sah. Kosongkan atau betulkan, cth. 012-345 6789.', $('fPhone'));
+    }
+    if(phone) d.phone = phone;
+    if(email){
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Emel tidak sah. Kosongkan atau betulkan.', $('fEmail'));
+      d.email = email;
+    }
+    return { id, d };
+  }
+  $('form').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    $('formErr').hidden = true;
+    const got = collect(); if(!got) return;
+    const btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Menghantar…';
+    try{
+      await setDoc(doc(fs, 'att_events', eventId, 'checkins', got.id), { ...got.d, at: serverTimestamp() });
+      const when = new Date().toLocaleTimeString('ms-MY', { hour:'numeric', minute:'2-digit' });
+      try{ localStorage.setItem(doneKey, JSON.stringify({ name: got.d.name, when })); }catch(_){}
+      showState('ok', 'Kehadiran direkodkan', `Terima kasih. Anda telah didaftarkan pada ${when}.`, got.d.name, true);
+    }catch(err){
+      const code = (err && (err.code || err.message)) || '';
+      if(/permission/i.test(code)){
+        // Either sign-in has just closed, or this staff no. / phone is already on the list.
+        let closed = false;
+        try{ const s = await getDoc(doc(fs, 'att_events', eventId)); closed = !s.exists() || s.data().open !== true; }catch(_){}
+        if(closed) showState('warn', 'Pendaftaran telah ditutup', 'Sila hubungi penganjur program.');
+        else fail(cat === 'gt' ? 'No. pekerja ini sudah didaftarkan untuk program ini. Jika ini bukan anda, sila maklumkan kepada penganjur.' : 'No. telefon ini sudah didaftarkan untuk program ini. Jika ini bukan anda, sila maklumkan kepada penganjur.', cat === 'gt' ? $('fStaff') : $('fPhone'));
+      } else if(/unavailable|network|offline/i.test(code)){
+        fail('Tiada sambungan internet. Semak sambungan anda dan cuba lagi.');
+      } else {
+        fail('Maaf, pendaftaran tidak berjaya. Sila cuba lagi.');
+      }
+    }finally{
+      btn.disabled = false; btn.textContent = 'Daftar kehadiran';
+    }
+  });
+  $('againBtn').addEventListener('click', ()=>{
+    try{ localStorage.removeItem(doneKey); }catch(_){}
+    $('form').reset(); setCat(cat);
+    $('stateCard').hidden = true; $('formCard').hidden = false;
+    if(ev && ev.open !== true) return showState('warn', 'Pendaftaran ditutup', 'Pendaftaran kehadiran untuk program ini tidak dibuka sekarang.');
+    setTimeout(()=> (cat === 'gt' ? $('fStaff') : $('fName')).focus(), 50);
+  });
+
+  /* ---------- start ---------- */
+  async function start(){
+    if(!/^[A-Za-z0-9_-]{4,64}$/.test(eventId)) return eventFailed('Pautan tidak sah', 'Sila imbas semula kod QR atau minta pautan baharu daripada penganjur.');
+    try{
+      fs = getFirestore(initializeApp(firebaseConfig));
+      const snap = await getDoc(doc(fs, 'att_events', eventId));
+      if(!snap.exists()) return eventFailed('Program tidak dijumpai', 'Pautan ini mungkin telah dipadam. Sila hubungi penganjur.');
+      ev = snap.data();
+    }catch(err){
+      return eventFailed('Tidak dapat dimuatkan', 'Semak sambungan internet anda, kemudian muat semula halaman ini.');
+    }
+    showEvent();
+    let done = null; try{ done = JSON.parse(localStorage.getItem(doneKey) || 'null'); }catch(_){}
+    if(done && done.name) return showState('ok', 'Anda sudah mendaftar', `Kehadiran anda telah direkodkan${done.when ? ' pada ' + done.when : ''}.`, done.name, true);
+    if(ev.open !== true) return showState('warn', 'Pendaftaran ditutup', 'Pendaftaran kehadiran untuk program ini tidak dibuka sekarang.');
+    setCat('gt');
+    $('formCard').hidden = false;
+  }
+  start();
+</script>
+</body>
+</html>
