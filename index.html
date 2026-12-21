@@ -5888,12 +5888,12 @@
 
     const known = svForms.map(f=> svStats[f.id]).filter(s=> s && s.n != null);
     const total = known.reduce((a,s)=> a + s.n, 0);
-    const fbForms = svForms.filter(f=> f.kind === 'feedback' && svStats[f.id] && svStats[f.id].avg != null);
+    const fbForms = svForms.filter(f=> svStats[f.id] && svStats[f.id].avg != null && svStats[f.id].n);
     const avgAll = fbForms.length ? fbForms.reduce((a,f)=> a + svStats[f.id].avg * svStats[f.id].n, 0) / fbForms.reduce((a,f)=> a + svStats[f.id].n, 0) : null;
     kpis.innerHTML = `
       <div class="kpi"><div class="label">Forms</div><div class="value">${svForms.length}</div><div class="sub">${svForms.filter(f=>f.open).length} accepting responses</div></div>
       <div class="kpi"><div class="label">Responses</div><div class="value">${known.length < svForms.length ? '…' : total}</div><div class="sub">all forms</div></div>
-      <div class="kpi accent"><div class="label">Average feedback rating</div><div class="value">${svFmtAvg(avgAll)}<span style="font-size:15px;color:var(--text-muted);font-weight:700;"> / 5</span></div><div class="sub">all rating questions, feedback forms</div></div>`;
+      <div class="kpi accent"><div class="label">Average rating</div><div class="value">${svFmtAvg(avgAll)}<span style="font-size:15px;color:var(--text-muted);font-weight:700;"> / 5</span></div><div class="sub">all rating questions, feedback &amp; survey forms</div></div>`;
 
     body.innerHTML = svForms.map(f=>{
       const st = svStats[f.id];
