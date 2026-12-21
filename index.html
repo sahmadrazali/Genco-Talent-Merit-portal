@@ -901,6 +901,9 @@
   .sv-who-wrap{ max-height:320px; overflow:auto; }
   .sv-who table{ width:100%; border-collapse:collapse; font-size:12.5px; }
   .sv-who th{ text-align:left; color:var(--text-muted); font-weight:700; padding:4px 6px; position:sticky; top:0; background:var(--surface); }
+  .sv-x{ border:1px solid var(--border); background:none; color:var(--critical); border-radius:7px; padding:2px 8px; font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; }
+  .sv-x:hover{ background:var(--critical-soft); }
+  .sv-resp td .sv-x{ white-space:nowrap; }
   .sv-who td{ padding:5px 6px; border-top:1px solid var(--border); vertical-align:top; }
   .sv-bar:hover .fil{ filter:brightness(1.12); }
   .sv-texts{ list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:320px; overflow:auto; }
@@ -6691,7 +6694,7 @@
   }
   function svWhoRow(r){
     const t = svTalentOf(r);
-    return { name: r.name || '', staffNo: r.staffNo || '', group: t && t.group != null && t.group !== '' ? 'Group ' + t.group : '', dept: r.dept || (t && t.dept) || '', phone: r.phone || '', cat: r.category === 'gt' ? 'Peserta GT' : (r.category ? 'Peserta luar' : '') };
+    return { id: r.id, name: r.name || '', staffNo: r.staffNo || '', group: t && t.group != null && t.group !== '' ? 'Group ' + t.group : '', dept: r.dept || (t && t.dept) || '', phone: r.phone || '', cat: r.category === 'gt' ? 'Peserta GT' : (r.category ? 'Peserta luar' : '') };
   }
   function svPickedBy(q, rows, opt){
     return rows.filter(r=>{ const v = r.answers ? r.answers[q.id] : undefined; return Array.isArray(v) ? v.map(String).includes(opt) : (v != null && String(v) === opt); });
@@ -6700,7 +6703,37 @@
     const w = svWhoMap[key]; if(!w) return '';
     const list = w.rows.map(svWhoRow).sort((a,b)=> a.name.localeCompare(b.name));
     return `<div class="sv-who" data-whokey="${escapeHtml(key)}"><div class="sv-who-h"><span>${escapeHtml(w.label)} · ${list.length} orang</span><span><button type="button" data-whocopy="${escapeHtml(key)}">Copy list</button> <button type="button" data-whoclose="${escapeHtml(key)}">✕</button></span></div>
-      ${list.length ? `<div class="sv-who-wrap"><table><thead><tr><th>#</th><th>Nama</th><th>No. pekerja</th><th>Group</th><th>Jabatan</th><th>Telefon</th></tr></thead><tbody>${list.map((x, i)=> `<tr><td>${i + 1}</td><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.staffNo)}</td><td>${escapeHtml(x.group)}</td><td>${escapeHtml(x.dept)}</td><td>${escapeHtml(x.phone)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sv-none">Tiada.</p>'}</div>`;
+      ${list.length ? `<div class="sv-who-wrap"><table><thead><tr><th>#</th><th>Nama</th><th>No. pekerja</th><th>Group</th><th>Jabatan</th><th>Telefon</th>${isAdminUser() ? '<th></th>' : ''}</tr></thead><tbody>${list.map((x, i)=> `<tr><td>${i + 1}</td><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.staffNo)}</td><td>${escapeHtml(x.group)}</td><td>${escapeHtml(x.dept)}</td><td>${escapeHtml(x.phone)}</td>${isAdminUser() ? `<td><button type="button" class="sv-x" data-whodel="${escapeHtml(key)}" data-rid="${escapeHtml(x.id)}" title="Buang pilihan ini daripada ${escapeHtml(x.name)}">Buang</button></td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<p class="sv-none">Tiada.</p>'}</div>`;
+  }
+  // Every answer sheet, with delete (admins) — for duplicates, tests or wrong entries
+  var svRespOpen = false;
+  function svRespListHtml(f, rows){
+    if(!rows.length) return '';
+    const named = f.identity !== 'anon', adm = isAdminUser();
+    const list = rows.slice().sort((a,b)=> (svAtDate(b) || 0) - (svAtDate(a) || 0));
+    const when = r=>{ const d = svAtDate(r); return d ? d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true }) : ''; };
+    return `<div class="sv-qcard wide sv-resp"><div class="sv-who-h" style="margin:0"><span>Semua respons · ${rows.length}</span><button type="button" data-resptoggle>${svRespOpen ? 'Tutup' : 'Lihat / padam'}</button></div>
+      ${svRespOpen ? `<div class="sv-who-wrap" style="margin-top:10px;max-height:420px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr><th style="text-align:left;padding:4px 6px">#</th>${named ? '<th style="text-align:left;padding:4px 6px">Nama</th><th style="text-align:left;padding:4px 6px">No. pekerja</th><th style="text-align:left;padding:4px 6px">Jabatan</th>' : ''}<th style="text-align:left;padding:4px 6px">Masa</th><th></th></tr></thead><tbody>${list.map((r, i)=>{ const x = svWhoRow(r); return `<tr style="border-top:1px solid var(--border)"><td style="padding:5px 6px">${i + 1}</td>${named ? `<td style="padding:5px 6px">${escapeHtml(x.name)}</td><td style="padding:5px 6px">${escapeHtml(x.staffNo)}</td><td style="padding:5px 6px">${escapeHtml(x.dept)}</td>` : ''}<td style="padding:5px 6px">${escapeHtml(when(r))}</td><td style="padding:5px 6px;text-align:right">${adm ? `<button type="button" class="sv-x" data-respdel="${escapeHtml(r.id)}">Padam respons</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="att-hint">Padam respons membuang semua jawapan orang itu. Dia boleh menjawab semula selepas itu.</p>` : ''}</div>`;
+  }
+  async function svRemoveChoice(rid, key){
+    const f = svCurrent(); const r = svResponses.find(x=> x.id === rid); if(!f || !r) return;
+    const qid = key.slice(0, key.indexOf('|')), opt = key.slice(key.indexOf('|') + 1);
+    const q = (f.questions || []).find(x=> x.id === qid); if(!q) return;
+    const ans = { ...(r.answers || {}) }; const v = ans[qid];
+    if(Array.isArray(v)){ const nv = v.filter(x=> String(x) !== opt); if(nv.length) ans[qid] = nv; else delete ans[qid]; }
+    else delete ans[qid];
+    openConfirm('Buang pilihan?', `Buang “${opt}” daripada jawapan ${r.name || 'responden ini'} bagi soalan “${q.text}”? Jawapan lain orang ini tidak berubah.`, async ()=>{
+      try{ await db.collection(svResponsesCol(f.id)).doc(rid).update({ answers: ans }); showToast('Pilihan dibuang.'); logActivity(`Removed “${opt}” from ${r.name || 'a response'} in “${f.title}”`); }
+      catch(e){ showToast('Tidak dapat membuang — cuba lagi.', true); }
+    }, 'Buang');
+  }
+  function svDeleteResponse(rid){
+    const f = svCurrent(); const r = svResponses.find(x=> x.id === rid); if(!f || !r) return;
+    openConfirm('Padam respons?', `Padam semua jawapan ${r.name || 'responden ini'} dalam “${f.title}”? Tindakan ini tidak boleh dibatalkan. Orang ini boleh menjawab semula selepas itu.`, async ()=>{
+      try{ await db.collection(svResponsesCol(f.id)).doc(rid).delete(); showToast('Respons dipadam.'); logActivity(`Deleted the response of ${r.name || 'a respondent'} in “${f.title}”`); }
+      catch(e){ showToast('Tidak dapat memadam — cuba lagi.', true); }
+    }, 'Padam');
   }
   function svBarRow(label, n, denom, title, whoKey){
     const p = svPct(n, denom);
@@ -6761,10 +6794,13 @@
         return `<li>${escapeHtml(String(r.answers[q.id]))}<small>${[who, d ? d.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true }) : ''].filter(Boolean).map(escapeHtml).join(' · ')}</small></li>`;
       }).join('');
       return `<div class="sv-qcard${q.type === 'long' ? ' wide' : ''}">${head}<ul class="sv-texts">${items}</ul></div>`;
-    }).join('');
+    }).join('') + svRespListHtml(f, rows);
   }
   document.getElementById('svBackBtn').addEventListener('click', svBackToList);
   document.getElementById('svDash').addEventListener('click', e=>{
+    const wd = e.target.closest('[data-whodel]'); if(wd){ if(isAdminUser()) svRemoveChoice(wd.dataset.rid, wd.dataset.whodel); return; }
+    const rd = e.target.closest('[data-respdel]'); if(rd){ if(isAdminUser()) svDeleteResponse(rd.dataset.respdel); return; }
+    if(e.target.closest('[data-resptoggle]')){ svRespOpen = !svRespOpen; const f0 = svCurrent(); if(f0) svRenderDash(f0, svResponses); return; }
     const cp = e.target.closest('[data-whocopy]');
     if(cp){
       const w = svWhoMap[cp.dataset.whocopy]; if(!w) return;
