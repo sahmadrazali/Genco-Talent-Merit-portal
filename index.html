@@ -906,6 +906,10 @@
   .sv-rate button, .sv-opt{ appearance:none; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); border-radius:12px; font:inherit; cursor:pointer; }
   .sv-rate button{ height:48px; font-size:17px; font-weight:800; }
   .sv-rate button[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent); color:#fff; }
+  .sv-person{ position:relative; }
+  .sv-person .hd-suggest{ top:54px; }
+  .sv-person .hd-suggest li b{ min-width:0; }
+  .sv-person .hd-match{ margin:10px 0 0; }
   .sv-rate.na{ grid-template-columns:repeat(5,1fr) 1.6fr; }
   .sv-rate button.na{ font-size:13px; font-weight:700; }
   .sv-max-note{ color:var(--danger,#c62828); font-weight:700; }
@@ -5791,6 +5795,7 @@
     ['yesno',  'Yes / No'],
     ['short',  'Short answer'],
     ['long',   'Long answer'],
+    ['person', 'Talent name (search, shows group)'],
     ['section','Section heading (not a question)']
   ];
   var SV_TYPE_LABEL = Object.fromEntries(SV_TYPES);
@@ -5832,6 +5837,7 @@
 
   /* ---------- numbers ---------- */
   function svQNums(qs){ const m = {}; let n = 0; (qs || []).forEach(q=>{ if(q.type !== 'section') m[q.id] = ++n; }); return m; }
+  function svHasPerson(f){ return (f.questions || []).some(q=> q.type === 'person'); }
   function svRatingQs(f){ return (f.questions || []).filter(q=> q.type === 'rating'); }
   function svAvgRating(f, rows){
     let sum = 0, n = 0;
@@ -5952,6 +5958,7 @@
       { ...T('Stesen / Projek / Bahagian', true), auto:'dept' },
       T('Jawatan & Gred', true),
       C('single', 'Kumpulan', ['Group 1', 'Group 2', 'Group 3', 'Group 4'], { auto:'group' }),
+      { type:'person', text:'Cadangan Group Leader untuk kumpulan anda (taip nama dan pilih daripada senarai)', required:false },
       S('Bahagian B: Kepuasan Aktiviti GTP 2026'),
       A('B1. Kepuasan aktiviti: GLG Observer'),
       A('B1. Kepuasan aktiviti: Latihan Modul Pembangunan'),
@@ -6116,11 +6123,11 @@
     try{
       let id = svEditingId;
       if(id){
-        await db.collection(SV_COL).doc(id).update({ ...data, ...attRosterFields(data.open && data.identity !== 'anon', true) });
+        await db.collection(SV_COL).doc(id).update({ ...data, ...attRosterFields(data.open && (data.identity !== 'anon' || svHasPerson(data)), true) });
         showToast('Form saved.');
       } else {
         id = svNewId();
-        await db.collection(SV_COL).doc(id).set({ ...data, ...attRosterFields(data.open && data.identity !== 'anon', true), createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+        await db.collection(SV_COL).doc(id).set({ ...data, ...attRosterFields(data.open && (data.identity !== 'anon' || svHasPerson(data)), true), createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
         logActivity(`Created ${data.kind} form “${title}”`);
         showToast(qs.length ? 'Form created. Share the QR code or link.' : 'Form created. Add questions before sharing it.');
       }
@@ -6471,7 +6478,7 @@
       svResponses = snap.docs.map(d=> ({ id:d.id, ...d.data() }));
       if(svOpenId === id) svRenderDetail();
     }, err=>{ console.warn('responses snapshot error', err); showToast('Could not load the responses.', true); });
-    if(f.open && f.identity !== 'anon' && talentsFromDb){
+    if(f.open && (f.identity !== 'anon' || svHasPerson(f)) && talentsFromDb){
       const want = attRosterFields(true, true);
       if(JSON.stringify(Array.isArray(f.roster) ? f.roster : []) !== JSON.stringify(want.roster))
         db.collection(SV_COL).doc(id).update(want).catch(e=> console.warn('roster refresh failed', e));
@@ -6547,6 +6554,11 @@
         const naNote = q.na || nNa ? `<p class="att-hint">${escapeHtml(q.na || 'N/A')}: ${nNa} — not counted in the average.</p>` : '';
         return `<div class="sv-qcard">${head}<div class="sv-big"><b>${a}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div>${naNote}</div>`;
       }
+      if(q.type === 'person'){
+        const counts = new Map(); vals.forEach(v=>{ const k = String(v); counts.set(k, (counts.get(k) || 0) + 1); });
+        const top = [...counts.entries()].sort((a,b)=> b[1] - a[1] || a[0].localeCompare(b[0]));
+        return `<div class="sv-qcard">${head}<div class="sv-bars">${top.slice(0, 15).map(([o, n])=> svBarRow(o, n, vals.length)).join('')}</div>${top.length > 15 ? `<p class="att-hint">+ ${top.length - 15} more names in the Excel file.</p>` : ''}</div>`;
+      }
       if(q.type === 'single' || q.type === 'yesno' || q.type === 'multi'){
         const opts = q.type === 'yesno' ? ['Ya', 'Tidak'] : (q.options || []).slice();
         const counts = new Map(opts.map(o=> [o, 0]));
@@ -6568,7 +6580,7 @@
   document.getElementById('svToggleBtn').addEventListener('click', async ()=>{
     const f = svCurrent(); if(!f) return;
     if(!f.open && !(f.questions || []).length){ showToast('Add questions first.', true); return; }
-    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open, ...attRosterFields(!f.open && f.identity !== 'anon', true) }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
+    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open, ...attRosterFields(!f.open && (f.identity !== 'anon' || svHasPerson(f)), true) }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
     catch(e){ showToast('Could not change — try again.', true); }
   });
   function svConfirmDelete(f){
@@ -6640,6 +6652,7 @@
       if(q.type === 'rating') opts = ['5','4','3','2','1'].concat(q.na ? [q.na] : []);
       else if(q.type === 'yesno') opts = ['Ya','Tidak'];
       else if(q.type === 'single' || q.type === 'multi') opts = (q.options || []).slice();
+      else if(q.type === 'person'){ const c = {}; vals.forEach(v=> c[v] = (c[v] || 0) + 1); opts = Object.keys(c).sort((a,b)=> c[b] - c[a] || a.localeCompare(b)); }
       if(opts){
         const counts = new Map(opts.map(o=> [o, 0]));
         vals.forEach(v=> (Array.isArray(v) ? v : [v]).forEach(x=>{ const k = String(x); counts.set(k, (counts.get(k) || 0) + 1); }));
@@ -7376,6 +7389,8 @@
           } else { help.classList.remove('sv-max-note'); help.textContent = `Pilih maksimum ${maxN}.`; }
         }));
         pressGroup(box, btns, q.type === 'multi', v=>{ answers[q.id] = q.type === 'multi' ? v : v[0]; });
+      } else if(q.type === 'person'){
+        box.appendChild(personPicker(q, box));
       } else {
         const inp = q.type === 'long' ? el('textarea') : el('input');
         if(q.type !== 'long'){ inp.type = 'text'; inp.style.cssText = 'width:100%;height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px;'; }
@@ -7386,6 +7401,71 @@
       }
       wrap.appendChild(box);
     });
+  }
+  // Talent name search: type part of a name, pick from the closest matches (with their group).
+  function personLabel(r){ return r.n + (r.g ? ' · Group ' + String(r.g).replace(/^group\s*/i, '') : ''); }
+  function personRank(text){
+    const norm = v=> String(v || '').toLowerCase().replace(/\b(bin|binti|bt|b|a\/l|a\/p)\b\.?/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const t = norm(text); if(t.length < 2) return [];
+    const words = t.split(' ');
+    const myG = picked && picked.g ? String(picked.g) : '';
+    return roster.filter(r=> r.n && !(picked && r.s === picked.s)).map(r=>{
+      const n = norm(r.n), parts = n.split(' ');
+      let sc = 0;
+      words.forEach(w=>{ if(parts.some(p=> p === w)) sc += 3; else if(parts.some(p=> p.startsWith(w))) sc += 2; else if(n.includes(w)) sc += 1; else sc -= 2; });
+      if(n.startsWith(t)) sc += 2;
+      if(myG && String(r.g) === myG) sc += 0.5;
+      return { r, sc };
+    }).filter(x=> x.sc > 0).sort((a,b)=> b.sc - a.sc || a.r.n.localeCompare(b.r.n)).slice(0, 8).map(x=> x.r);
+  }
+  function personPicker(q, box){
+    const wrap = el('div', 'sv-person');
+    const inp = el('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.maxLength = 120;
+    inp.placeholder = roster.length ? 'Taip sebahagian nama, cth. Ahmad' : 'Taip nama';
+    inp.style.cssText = 'width:100%;height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px;';
+    inp.setAttribute('aria-label', q.text);
+    const ul = el('ul', 'hd-suggest'); ul.hidden = true; ul.setAttribute('role', 'listbox');
+    const chip = el('div', 'hd-match'); chip.hidden = true;
+    const ic = el('span', 'hd-match-ic', '✓'), tx = el('div', 'hd-match-tx'), nm = el('b'), sub = el('div', 'hd-help');
+    tx.append(nm, sub);
+    const clr = el('button', 'btn-link', 'Tukar'); clr.type = 'button';
+    clr.style.cssText = 'border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;';
+    chip.append(ic, tx, clr);
+    let list = [], idx = -1;
+    const hide = ()=>{ ul.hidden = true; list = []; idx = -1; };
+    const choose = r=>{
+      answers[q.id] = personLabel(r); box.classList.remove('bad');
+      nm.textContent = r.n; sub.textContent = [r.g ? 'Group ' + String(r.g).replace(/^group\s*/i, '') : 'Group belum ditetapkan', r.d].filter(Boolean).join(' · ');
+      inp.hidden = true; chip.hidden = false; hide();
+    };
+    const show = ()=>{
+      ul.innerHTML = '';
+      if(!list.length){
+        if(inp.value.trim().length >= 2 && roster.length){ ul.appendChild(el('li', 'hd-none', 'Tiada nama yang hampir. Semak ejaan, atau biarkan seperti yang ditaip.')); ul.hidden = false; }
+        else ul.hidden = true;
+        return;
+      }
+      list.forEach((r, i)=>{
+        const li = el('li'); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(i === idx));
+        li.append(el('b', '', r.n), el('span', '', [r.g ? 'Group ' + String(r.g).replace(/^group\s*/i, '') : '', r.d].filter(Boolean).join(' · ')));
+        li.addEventListener('mousedown', e=>{ e.preventDefault(); choose(r); });
+        ul.appendChild(li);
+      });
+      ul.hidden = false;
+    };
+    inp.addEventListener('input', ()=>{ answers[q.id] = inp.value; box.classList.remove('bad'); list = personRank(inp.value); idx = -1; show(); });
+    inp.addEventListener('keydown', e=>{
+      if(ul.hidden || !list.length) return;
+      if(e.key === 'ArrowDown'){ e.preventDefault(); idx = (idx + 1) % list.length; show(); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); idx = (idx - 1 + list.length) % list.length; show(); }
+      else if(e.key === 'Enter' && idx >= 0){ e.preventDefault(); choose(list[idx]); }
+      else if(e.key === 'Escape') hide();
+    });
+    inp.addEventListener('blur', ()=> setTimeout(hide, 150));
+    clr.addEventListener('click', ()=>{ answers[q.id] = undefined; chip.hidden = true; inp.hidden = false; inp.value = ''; inp.focus(); });
+    wrap.append(inp, ul, chip);
+    if(roster.length) wrap.appendChild(el('div', 'hd-help', 'Taip sekurang-kurangnya 2 huruf, kemudian pilih nama. Group dipaparkan di sebelah nama.'));
+    return wrap;
   }
   function fail(msg, focusEl){
     const e = $('spErr'); e.textContent = msg; e.hidden = false;
@@ -7485,6 +7565,7 @@
     let done = null; try{ done = localStorage.getItem(doneKey); }catch(_){}
     if(done) return showState('ok', 'Anda sudah menghantar', 'Terima kasih. Jawapan anda telah diterima.', true);
     if(form.open !== true || !(form.questions || []).length) return closed();
+    roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || ''), g: r.g != null ? String(r.g) : '' }));
     if(form.identity !== 'anon'){
       roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || ''), g: r.g != null ? String(r.g) : '' }));
       byId = new Map(roster.map(r=> [r.s, r]));
