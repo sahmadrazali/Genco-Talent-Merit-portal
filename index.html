@@ -5042,8 +5042,8 @@
     return files;
   }
   function colIndex(ref){ let n = 0; for(const ch of String(ref).replace(/\d+/g, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
-  async function readXlsxTables(buf){
-    const MAX = 3 * 1024 * 1024;   // big HR extracts are skipped; talent lists are small
+  async function readXlsxTables(buf, maxSheetBytes){
+    const MAX = maxSheetBytes || 3 * 1024 * 1024;   // big HR extracts are skipped unless the caller allows them (staffing files)
     const files = await unzipEntries(buf, (name, size)=> /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(name) && size <= MAX * 2 && (!/worksheets\//.test(name) || size <= MAX));
     const P = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
     const txt = el => Array.from(el.getElementsByTagName('t')).map(t=>t.textContent).join('');
@@ -6726,9 +6726,14 @@
         const sid = pick(hdr, [/^(staff ?(id|no\.?|number)|no\.? ?pekerja|no\.? ?staf|employee ?(id|no\.?|number)|pers\.? ?no\.?|personnel ?(no\.?|number)|emp\.? ?no\.?)$/, /(staff|pekerja|employee|personnel|pers\.?) ?(id|no|number)/]);
         const nm  = pick(hdr, [/^(name|nama|nama penuh|full name|employee name|staff name|nama pekerja|nama kakitangan)$/, /^(nama|name)\b(?!.*(org|unit|position|jawatan|jabatan|company|syarikat|manager|ketua))/]);
         if(sid < 0 || nm < 0) continue;
-        const gr = pick(hdr, [/^(grade|gred)$/, /(payscale group|ps group|job grade|grade|gred)/]);
-        const dp = pick(hdr, [/^(department|jabatan|dept\.?)$/, /(department|jabatan)/, /(division|bahagian)/, /(org(anisation|anization)?\.? ?unit|unit organisasi)/, /(company|syarikat)/]);
-        const ps = pick(hdr, [/^(position|jawatan|designation|job title)$/, /(position|jawatan|designation)/]);
+        // HR extracts often have both a code column and a text column ("Department" = 60611427,
+        // "Department Name" = TNB Power Generation) — take the one that holds words.
+        const sample = tb.rows.slice(h + 1, h + 41);
+        const wordy = (i, letters)=> { const v = sample.map(r=> stfNorm(r[i])).filter(Boolean); return v.length > 0 && v.filter(x=> (letters || /[A-Za-z]{2}/).test(x)).length >= v.length * 0.6; };
+        const pickText = (res, letters)=>{ for(const re of res){ for(let i = 0; i < hdr.length; i++){ if(re.test(hdr[i]) && wordy(i, letters)) return i; } } return -1; };
+        const gr = pickText([/^(grade|gred)$/, /^(payscale group|ps group|job grade)$/, /(grade|gred)/], /[A-Za-z]/);
+        const dp = pickText([/^(department name|nama jabatan|department text)$/, /^(department|jabatan|dept\.?)$/, /(department|jabatan)/, /(division|bahagian)/, /(org(anisation|anization|anizational)?\.? ?unit( text)?|unit organisasi)/, /(company|syarikat)/]);
+        const ps = pickText([/^(position text|position title|nama jawatan)$/, /^(position|jawatan|designation|job title)$/, /(position|jawatan|designation)/]);
         const em = pick(hdr, [/e-?mail/]);
         const ph = pick(hdr, [/(phone|tel(efon)?\b|tel\.|h\/?p|mobile|no\.? ?tel)/]);
         let n = 0;
@@ -6775,7 +6780,7 @@
     let tables;
     try{
       if(/\.csv$/i.test(file.name) || file.type === 'text/csv') tables = readCsvTable(await file.text());
-      else if(/\.xlsx$/i.test(file.name)) tables = await readXlsxTables(await file.arrayBuffer());
+      else if(/\.xlsx$/i.test(file.name)){ showToast('Reading the staffing file…'); tables = await readXlsxTables(await file.arrayBuffer(), 60 * 1024 * 1024); }
       else { showToast('Choose an Excel (.xlsx) or CSV file.', true); return; }
     }catch(err){ console.warn(err); showToast('Could not read that file. Save it as .xlsx or .csv and try again.', true); return; }
     const { map, sheets } = extractStaffing(tables);
