@@ -970,6 +970,60 @@
   .stf-suggest li span{ font-size:12.5px; white-space:normal; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
 
+  /* ================= OVERVIEW — minimal ================= */
+  #panel-overview{ --ic-blue:var(--accent); --ic-green:var(--accent); --ic-amber:var(--accent); --ic-red:var(--text); }
+  #panel-overview .ch-icon, #panel-overview .kicon, #panel-overview .qa-ic{ display:none !important; }
+  /* KPI strip: one quiet band, four figures */
+  #panel-overview .kpis{ gap:0; margin-bottom:18px; border-radius:20px; overflow:hidden; background:var(--glass-strong); border:1px solid var(--glass-edge); -webkit-backdrop-filter:blur(26px) saturate(1.4); backdrop-filter:blur(26px) saturate(1.4); }
+  #panel-overview .kcard{ background:none !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; border-radius:0; padding:22px 26px 20px; }
+  #panel-overview .kcard + .kcard{ border-left:1px solid var(--hair) !important; }
+  #panel-overview .klabel{ font-size:11px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--text-faint); }
+  #panel-overview .krow{ margin-top:10px; align-items:center; }
+  #panel-overview .kvalue{ font-size:38px; font-weight:300; letter-spacing:-.035em; line-height:1; font-variant-numeric:tabular-nums; }
+  #panel-overview .kvalue small{ font-size:18px; font-weight:400; color:var(--text-faint); }
+  #panel-overview .k-red .kvalue b{ color:inherit; font-weight:300; }
+  #panel-overview .ksub{ font-size:12px; color:var(--text-muted); margin-top:8px; }
+  #panel-overview .kside svg{ width:46px; height:46px; }
+  #panel-overview .kside circle{ stroke-width:3; }
+  #panel-overview .ring-txt{ font-size:11px; font-weight:600; }
+  #panel-overview .kdelta{ font-weight:600; font-size:11.5px; }
+  /* cards: flat, hairline, generous space */
+  #panel-overview .row{ gap:18px; margin-bottom:18px; }
+  #panel-overview .card{ background:var(--glass-strong); border:1px solid var(--glass-edge); box-shadow:none; border-radius:20px; padding:24px 26px; }
+  #panel-overview .card-head{ margin-bottom:20px; align-items:center; }
+  #panel-overview .card h3{ font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text); }
+  #panel-overview .ch-sub{ font-size:12px; color:var(--text-faint); margin-top:4px; }
+  #panel-overview .sel-wrap select{ background:transparent; border:1px solid var(--hair); font-size:12px; font-weight:500; height:30px; }
+  #panel-overview .link-btn{ font-size:12px; font-weight:600; text-decoration:none; letter-spacing:.02em; }
+  /* department bars: thin rules */
+  #panel-overview .hrows{ gap:2px; }
+  #panel-overview .hrow{ padding:7px 2px; }
+  #panel-overview .hrow .ht{ height:4px; background:var(--hair); }
+  #panel-overview .hrow .hf{ border-radius:4px; }
+  #panel-overview .hrow .hv{ font-weight:600; }
+  #panel-overview .hrow .hp{ color:var(--text-faint); }
+  /* notes and tables */
+  #panel-overview .callout, #panel-overview .empty-note, #panel-overview [class*="note"]{ background:transparent; border:0; border-left:2px solid var(--hair); border-radius:0; color:var(--text-muted); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  #panel-overview .mini-table th{ background:none; border-bottom:1px solid var(--hair); border-radius:0 !important; font-size:10.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); }
+  #panel-overview .mini-table td.pts{ font-weight:600; }
+  /* quick actions: a plain list */
+  #panel-overview .qa-grid{ grid-template-columns:minmax(0,1fr); gap:0; }
+  #panel-overview .qa{ min-height:0; flex-direction:row; align-items:baseline; gap:10px; padding:14px 28px 14px 2px; border-radius:0; background:none !important; border:0 !important; border-bottom:1px solid var(--hair) !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  #panel-overview .qa:last-child{ border-bottom:0 !important; }
+  #panel-overview .qa strong{ font-size:14px; font-weight:600; white-space:nowrap; }
+  #panel-overview .qa small{ font-size:12px; color:var(--text-faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #panel-overview .qa .qa-arrow{ bottom:auto; top:50%; transform:translateY(-50%); }
+  #panel-overview .qa:hover strong{ color:var(--accent); }
+  #panel-overview .meter-row{ --mc:var(--accent) !important; }
+  #panel-overview .meter-track{ height:4px; background:var(--hair); }
+  #panel-overview .meter-fill{ background:var(--accent); }
+  #panel-overview .meter-row .ml{ font-weight:500; }
+  #panel-overview .meter-row .mv{ font-weight:600; }
+  #panel-overview .delta-box{ background:transparent; border:0; border-left:2px solid var(--hair); border-radius:0; padding:4px 0 4px 16px; color:var(--text-muted); }
+  #panel-overview .delta-box .dv svg{ display:none; }
+  #panel-overview .bar{ opacity:.92; }
+  #panel-overview .kdelta.flat{ font-weight:500; color:var(--text-faint); }
+
   /* ================= SKINS (Settings → Style) ================= */
   /* ===== SKIN: Korporat — solid TNB navy sidebar, crisp white cards ===== */
   :root[data-skin="korporat"]{
