@@ -969,17 +969,104 @@
   .stf-suggest li b{ min-width:0; }
   .stf-suggest li span{ font-size:12.5px; white-space:normal; }
   .sv-desc{ color:var(--text-muted); margin:6px 0 0; white-space:pre-wrap; }
+
+  /* ================= SKINS (Settings → Style) ================= */
+  /* ===== SKIN: Korporat — solid TNB navy sidebar, crisp white cards ===== */
+  :root[data-skin="korporat"]{
+    --bg:#eef1f6; --surface:#ffffff; --surface-2:#f5f7fb; --border:#dfe4ee; --hair:#e9edf4;
+    --text:#0d1b3a; --text-muted:#5b6680; --accent:#0b4fb3; --accent-strong:#083d8c; --accent-soft:rgba(11,79,179,.10);
+    --glass:#ffffff; --glass-strong:#ffffff; --glass-edge:#dfe4ee; --glass-hi:transparent; --group:#ffffff; --sheet:#0b1f4d; --fill:#f0f3f8;
+    --shadow:0 1px 2px rgba(13,27,58,.06); --radius:12px;
+  }
+  :root[data-skin="korporat"] .wallpaper::before{ display:none; }
+  :root[data-skin="korporat"] .wallpaper::after{ background:none; }
+  :root[data-skin="korporat"] .card, :root[data-skin="korporat"] .kpi, :root[data-skin="korporat"] .table-wrap{ border-radius:12px; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 1px 2px rgba(13,27,58,.06); }
+  :root[data-skin="korporat"] .kpi{ border-top:3px solid var(--accent); }
+  :root[data-skin="korporat"] .hero{ border-radius:14px; }
+  :root[data-skin="korporat"] .drawer{ border-radius:0 18px 18px 0; top:0; bottom:0; left:0; background:#0b1f4d; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  :root[data-skin="korporat"] .drawer .dr-group{ background:transparent; border:0; }
+  :root[data-skin="korporat"] .drawer .nav-label{ color:#fff; }
+  :root[data-skin="korporat"] .drawer .nav-sub, :root[data-skin="korporat"] .drawer .dr-tag, :root[data-skin="korporat"] .drawer .nav-chev{ color:rgba(255,255,255,.6); }
+  :root[data-skin="korporat"] .drawer .dr-label{ color:#8fb3ff; }
+  :root[data-skin="korporat"] .drawer .nav-item + .nav-item::before{ background:rgba(255,255,255,.08); }
+  :root[data-skin="korporat"] .drawer .nav-item:hover{ background:rgba(255,255,255,.06); }
+  :root[data-skin="korporat"] .drawer .nav-item.active{ background:rgba(255,255,255,.12); box-shadow:inset 3px 0 0 #e01b2e; }
+  :root[data-skin="korporat"] .drawer .nav-item.active .nav-label{ color:#fff; }
+  :root[data-skin="korporat"] .drawer .dr-close{ background:rgba(255,255,255,.12); color:#fff; }
+  :root[data-skin="korporat"] .btn, :root[data-skin="korporat"] .ctrl, :root[data-skin="korporat"] .searchbox{ border-radius:10px; }
+  
+  /* ===== SKIN: Bilik Kawalan — dark control-room, cyan & amber ===== */
+  :root[data-skin="kawalan"]{
+    --bg:#060b16; --surface:#0d1628; --surface-2:#111d33; --border:#1d2b47; --hair:#17233b;
+    --text:#e7eefc; --text-muted:#8e9bb8; --text-faint:#66738f;
+    --accent:#2bc4f0; --accent-strong:#9ee6fb; --accent-soft:rgba(43,196,240,.14);
+    --success:#38d39f; --success-soft:#0d2a22; --warning:#f5b041; --warning-soft:#33260f; --critical:#ff6b6b; --critical-soft:#381718;
+    --brand-red:#ff5a66;
+    --ic-blue:#2bc4f0; --ic-green:#38d39f; --ic-amber:#f5b041; --ic-red:#ff6b6b;
+    --tint-blue:#0f2238; --tint-green:#0e2620; --tint-amber:#2a2110; --tint-red:#2a1418;
+    --r1:#7fdcf7; --r2:#2bc4f0; --r3:#1a8fd6; --r4:#1559a8; --r0:#3a4660;
+    --glass:rgba(13,22,40,.82); --glass-strong:rgba(17,29,51,.9); --glass-edge:rgba(43,196,240,.16); --glass-hi:rgba(255,255,255,.04);
+    --bar:rgba(6,11,22,.8); --sheet:rgba(9,16,30,.94); --group:rgba(17,29,51,.7); --fill:rgba(255,255,255,.06);
+    --shadow:0 0 0 1px rgba(43,196,240,.06), 0 18px 40px -20px rgba(0,0,0,.8); --on-accent:#04121c; --logo-plate:#fff;
+    --wp-veil:linear-gradient(180deg, rgba(6,11,22,.55), rgba(6,11,22,.9)); --wp-opacity:.55;
+    color-scheme:dark;
+  }
+  :root[data-skin="kawalan"] .kpi{ box-shadow:inset 0 1px 0 rgba(43,196,240,.25); }
+  :root[data-skin="kawalan"] .hero::before{ background:linear-gradient(90deg, rgba(6,11,22,.85) 0%, rgba(6,11,22,.35) 55%, rgba(6,11,22,0) 80%); }
+  :root[data-skin="kawalan"] .btn-primary{ color:#04121c; }
+  
+  /* ===== SKIN: Kertas — warm, minimal, editorial ===== */
+  :root[data-skin="kertas"]{
+    --bg:#f5f2ec; --surface:#fffdf9; --surface-2:#f8f5ef; --border:#e6e0d4; --hair:#eee9df;
+    --text:#1c1f26; --text-muted:#6b6658; --text-faint:#9a9384;
+    --accent:#c8102e; --accent-strong:#9e0c24; --accent-soft:rgba(200,16,46,.08);
+    --r1:#c9cfdc; --r2:#8b97b3; --r3:#3f5182; --r4:#14254f; --r0:#d8d2c5;
+    --glass:#fffdf9; --glass-strong:#fffdf9; --glass-edge:#e6e0d4; --glass-hi:transparent; --group:#fffdf9; --sheet:#fbf8f2; --fill:#f1ece3;
+    --shadow:none; --radius:6px;
+    --font:'Iowan Old Style', 'Charter', Georgia, serif;
+  }
+  :root[data-skin="kertas"] .wallpaper::before{ display:none; }
+  :root[data-skin="kertas"] .wallpaper::after{ background:none; }
+  :root[data-skin="kertas"] .card, :root[data-skin="kertas"] .kpi, :root[data-skin="kertas"] .table-wrap, :root[data-skin="kertas"] .drawer, :root[data-skin="kertas"] .dr-group{ border-radius:6px; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
+  :root[data-skin="kertas"] .hero{ border-radius:6px; filter:grayscale(.35); }
+  :root[data-skin="kertas"] .btn, :root[data-skin="kertas"] .ctrl, :root[data-skin="kertas"] .searchbox{ border-radius:6px; }
+  :root[data-skin="kertas"] .nav-label, :root[data-skin="kertas"] .nav-sub, :root[data-skin="kertas"] .kpi, :root[data-skin="kertas"] table, :root[data-skin="kertas"] .ctrl, :root[data-skin="kertas"] input{ font-family:-apple-system, 'Segoe UI', Roboto, sans-serif; }
+  :root[data-skin="kertas"] .kpi .value, :root[data-skin="kertas"] .kcard .value{ font-family:'Iowan Old Style', Georgia, serif; }
+  :root[data-skin="kertas"] .drawer .nav-item.active{ background:transparent; box-shadow:inset 3px 0 0 var(--accent); }
+  :root[data-skin="kawalan"] .masthead::before{ background:linear-gradient(90deg, rgba(6,11,22,.92) 0%, rgba(6,11,22,.6) 45%, rgba(6,11,22,.1) 70%); }
+  :root[data-skin="kawalan"] .masthead .tb-title h1{ color:#fff; }
+  :root[data-skin="kawalan"] .masthead .tb-eyebrow{ color:#7fdcf7; }
+  :root[data-skin="kawalan"] .masthead .menu-btn, :root[data-skin="kawalan"] .masthead .searchbox, :root[data-skin="kawalan"] .masthead .bell, :root[data-skin="kawalan"] .masthead .ctrl{ background:rgba(13,22,40,.75); border-color:rgba(43,196,240,.25); color:#e7eefc; box-shadow:none; }
+  :root[data-skin="kawalan"] .masthead .searchbox input{ color:#e7eefc; }
+  :root[data-skin="kawalan"] .masthead .ctrl svg{ color:#7fdcf7; }
+  :root[data-skin="kawalan"] .ctrl select{ color:#e7eefc; }
+  :root[data-skin="korporat"] .masthead::before{ background:linear-gradient(90deg, rgba(238,241,246,.95) 0%, rgba(238,241,246,.7) 40%, rgba(238,241,246,0) 64%); }
+  :root[data-skin="kertas"] .masthead::before{ background:linear-gradient(90deg, rgba(245,242,236,.96) 0%, rgba(245,242,236,.75) 40%, rgba(245,242,236,0) 64%); }
+  :root[data-skin="kertas"] .masthead{ filter:saturate(.75); }
+  
+  /* skin preview cards in Settings */
+  .skin-opts{ display:grid; grid-template-columns:repeat(4, minmax(0, 92px)); gap:14px; }
+  .tp.sk{ background:#eef1f6; }
+  .tp.sk b{ position:absolute; top:0; bottom:0; left:0; width:28%; }
+  .tp.sk i{ left:36%; right:8%; }
+  .tp.sk-glass{ background:linear-gradient(160deg,#cfe0fb,#eef3fb); } .tp.sk-glass b{ background:rgba(255,255,255,.7); margin:6%; width:22%; border-radius:6px; } .tp.sk-glass i{ background:rgba(255,255,255,.8); } .tp.sk-glass i:nth-child(2){ background:#0a66d6; }
+  .tp.sk-korporat b{ background:#0b1f4d; } .tp.sk-korporat i{ background:#fff; box-shadow:0 0 0 1px #dfe4ee; border-radius:2px; } .tp.sk-korporat i:nth-child(2){ background:#0b4fb3; box-shadow:none; }
+  .tp.sk-kawalan{ background:#060b16; } .tp.sk-kawalan b{ background:#0d1628; } .tp.sk-kawalan i{ background:#111d33; } .tp.sk-kawalan i:nth-child(2){ background:#2bc4f0; }
+  .tp.sk-kertas{ background:#f5f2ec; } .tp.sk-kertas b{ background:#fffdf9; border-right:1px solid #e6e0d4; } .tp.sk-kertas i{ background:#fffdf9; box-shadow:0 0 0 1px #e6e0d4; border-radius:1px; } .tp.sk-kertas i:nth-child(2){ background:#c8102e; box-shadow:none; }
+  :root[data-skin] .set-dim-skin{ opacity:.45; pointer-events:none; }
 </style>
 
 <script>
   /* Apply saved per-device settings before anything paints (no flash of the wrong theme). */
   window.SETTINGS_KEY = 'meritPortalSettings';
-  window.SETTING_DEFAULTS = { theme:'auto', accent:'blue', font:'system', textSize:'m', glassOff:false, headerPhoto:true, reduceMotion:false, menuOpen:true, defaultCycle:2026 };
+  window.SETTING_DEFAULTS = { skin:'glass', theme:'auto', accent:'blue', font:'system', textSize:'m', glassOff:false, headerPhoto:true, reduceMotion:false, menuOpen:true, defaultCycle:2026 };
   window.applyAppSettings = function(s){
     const r = document.documentElement;
     const set = (k, v)=>{ if(v == null) r.removeAttribute(k); else r.setAttribute(k, v); };
-    set('data-theme', s.theme === 'light' || s.theme === 'dark' ? s.theme : null);
-    set('data-accent', s.accent && s.accent !== 'blue' ? s.accent : null);
+    const skin = { korporat:'light', kertas:'light', kawalan:'dark' }[s.skin];
+    set('data-skin', skin ? s.skin : null);
+    set('data-theme', skin || (s.theme === 'light' || s.theme === 'dark' ? s.theme : null));
+    set('data-accent', !skin && s.accent && s.accent !== 'blue' ? s.accent : null);
     set('data-font', s.font && s.font !== 'system' ? s.font : null);
     set('data-size', s.textSize && s.textSize !== 'm' ? s.textSize : null);
     set('data-glass', s.glassOff ? 'off' : null);
@@ -1814,6 +1901,16 @@
         <p class="set-label">Appearance</p>
         <div class="set-group">
           <div class="set-row stack">
+            <span class="ios-ic" style="--ic:#0b1f4d" data-icon="layers" data-size="18"></span>
+            <div class="set-text"><strong id="skinLbl">Style</strong><small>The look of the whole portal. Korporat, Bilik Kawalan and Kertas use their own colours, so Theme and Accent apply to Glass only.</small></div>
+            <div class="set-ctl theme-opts skin-opts" role="radiogroup" aria-labelledby="skinLbl" data-setting="skin">
+              <button class="opt-card" type="button" role="radio" data-value="glass"><span class="tp sk sk-glass"><b></b><i></i><i></i><i></i><i></i></span><span class="opt-name">Glass</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+              <button class="opt-card" type="button" role="radio" data-value="korporat"><span class="tp sk sk-korporat"><b></b><i></i><i></i><i></i><i></i></span><span class="opt-name">Korporat</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+              <button class="opt-card" type="button" role="radio" data-value="kawalan"><span class="tp sk sk-kawalan"><b></b><i></i><i></i><i></i><i></i></span><span class="opt-name">Bilik Kawalan</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+              <button class="opt-card" type="button" role="radio" data-value="kertas"><span class="tp sk sk-kertas"><b></b><i></i><i></i><i></i><i></i></span><span class="opt-name">Kertas</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
+            </div>
+          </div>
+          <div class="set-row stack set-dim-skin">
             <span class="ios-ic" style="--ic:#1c1c1e" data-icon="moon" data-size="18"></span>
             <div class="set-text"><strong id="themeLbl">Theme</strong><small>Auto follows your phone or computer setting.</small></div>
             <div class="set-ctl theme-opts" role="radiogroup" aria-labelledby="themeLbl" data-setting="theme">
@@ -1822,7 +1919,7 @@
               <button class="opt-card" type="button" role="radio" data-value="auto"><span class="tp auto"><i></i><i></i><i></i><i></i></span><span class="opt-name">Auto</span><span class="radio-dot"><span data-icon="check" data-size="12"></span></span></button>
             </div>
           </div>
-          <div class="set-row stack">
+          <div class="set-row stack set-dim-skin">
             <span class="ios-ic" style="--ic:#ff2d55" data-icon="palette" data-size="18"></span>
             <div class="set-text"><strong id="accentLbl">Accent colour</strong><small>Buttons, links and highlights <span id="accentName">· Blue</span></small></div>
             <div class="set-ctl swatches" role="radiogroup" aria-labelledby="accentLbl" data-setting="accent">
@@ -4915,7 +5012,7 @@
     saveSettings();
     syncSettingsUI();
     // layout-affecting changes: redraw the charts at the new size
-    if(['textSize','font'].includes(key) && before !== value){
+    if(['textSize','font','skin'].includes(key) && before !== value){
       setTimeout(()=>{ if(typeof renderOverview === 'function' && currentUser && document.getElementById('panel-overview').classList.contains('active')) renderOverview(); }, 120);
     }
   }
