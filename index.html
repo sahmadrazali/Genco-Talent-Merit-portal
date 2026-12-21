@@ -1115,6 +1115,12 @@
 
 <script>
   /* Apply saved per-device settings before anything paints (no flash of the wrong theme). */
+  /* Deadline (closeAt, ms): a form / sign-in is live only while open AND before its deadline. */
+  window.fmLive = function(x){ return !!x && x.open === true && !(Number(x.closeAt) > 0 && Date.now() >= Number(x.closeAt)); };
+  window.fmPast = function(x){ return !!x && Number(x.closeAt) > 0 && Date.now() >= Number(x.closeAt); };
+  window.fmDeadline = function(ms){ const d = new Date(Number(ms)); return d.toLocaleDateString('ms-MY', { day:'numeric', month:'short', year:'numeric' }) + ', ' + d.toLocaleTimeString('en-GB', { hour:'numeric', minute:'2-digit', hour12:true }); };
+  window.fmToLocal = function(ms){ if(!(Number(ms) > 0)) return ''; const d = new Date(Number(ms)); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0, 16); };
+  window.fmFromLocal = function(v){ if(!v) return 0; const t = new Date(v).getTime(); return isFinite(t) ? t : 0; };
   window.SETTINGS_KEY = 'meritPortalSettings';
   window.SETTING_DEFAULTS = { skin:'glass', theme:'auto', accent:'blue', font:'system', textSize:'m', glassOff:false, headerPhoto:true, reduceMotion:false, menuOpen:true, defaultCycle:2026 };
   window.applyAppSettings = function(s){
@@ -1782,6 +1788,11 @@
             </select>
             <p class="att-hint">Staff no. lookup: a talent's staff no. fills in their name; anyone else types it. One answer per staff no. or phone.</p>
           </div>
+          <div class="field att-deadline">
+            <label for="svDeadlineInput">Deadline (optional)</label>
+            <div style="display:flex;gap:8px;align-items:center"><input type="datetime-local" id="svDeadlineInput" style="flex:1"><button class="btn btn-sm" id="svDeadlineClear" type="button">Clear</button></div>
+            <p class="att-hint">After this date and time the form closes by itself. Leave empty to keep it open until you press Stop responses.</p>
+          </div>
           <label class="att-check"><input type="checkbox" id="svOpenInput" checked> Accepting responses</label>
         </div>
         <div class="card">
@@ -2367,7 +2378,12 @@
       <select id="attProgramSelect"></select>
       <p class="att-hint" id="attProgramHint"></p>
     </div>
-    <label class="att-check"><input type="checkbox" id="attOpenInput" checked> Sign-in is open</label>
+    <div class="field att-deadline">
+            <label for="attDeadlineInput">Sign-in deadline (optional)</label>
+            <div style="display:flex;gap:8px;align-items:center"><input type="datetime-local" id="attDeadlineInput" style="flex:1"><button class="btn btn-sm" id="attDeadlineClear" type="button">Clear</button></div>
+            <p class="att-hint">After this date and time sign-in closes by itself. Leave empty to keep it open until you press Close sign-in.</p>
+          </div>
+          <label class="att-check"><input type="checkbox" id="attOpenInput" checked> Sign-in is open</label>
     <div class="modal-actions">
       <button class="btn" id="attCancelBtn" type="button">Cancel</button>
       <button class="btn btn-primary" id="attSaveBtn" type="button">Save program</button>
@@ -5550,7 +5566,7 @@
         <td><button class="att-ev-title" type="button" data-att-open="${escapeHtml(ev.id)}">${escapeHtml(ev.title || 'Untitled program')}</button></td>
         <td>${escapeHtml(attWhen(ev)) || '—'}</td>
         <td>${escapeHtml(ev.venue || '—')}</td>
-        <td>${ev.open ? '<span class="pill-status Pass"><span class="dot"></span>Open</span>' : '<span class="pill-status">Closed</span>'}</td>
+        <td>${fmLive(ev) ? `<span class="pill-status Pass"><span class="dot"></span>Open</span>${ev.closeAt ? `<div class="att-hint" style="margin:3px 0 0">until ${escapeHtml(fmDeadline(ev.closeAt))}</div>` : ''}` : `<span class="pill-status">${ev.open && fmPast(ev) ? 'Deadline passed' : 'Closed'}</span>`}</td>
         <td class="actionscol">
           <div class="row-actions">
             <button class="btn btn-ghost btn-sm" title="QR code & attendance list" data-att-open="${escapeHtml(ev.id)}">📋</button>
@@ -5586,7 +5602,7 @@
     const ev = attEvents.find(e=>e.id===attOpenId);
     if(!ev){ stopAttCheckins(); showAttList(); renderAttendance(); return; }
     document.getElementById('attDetailTitle').textContent = ev.title || 'Untitled program';
-    document.getElementById('attDetailMeta').textContent = [attWhen(ev), ev.venue, ev.open ? 'Sign-in open' : 'Sign-in closed'].filter(Boolean).join(' · ');
+    document.getElementById('attDetailMeta').textContent = [attWhen(ev), ev.venue, fmLive(ev) ? 'Sign-in open' + (ev.closeAt ? ' until ' + fmDeadline(ev.closeAt) : '') : (ev.open && fmPast(ev) ? 'Deadline passed ' + fmDeadline(ev.closeAt) : 'Sign-in closed')].filter(Boolean).join(' · ');
     document.getElementById('attToggleBtn').textContent = ev.open ? 'Close sign-in' : 'Open sign-in';
     const link = attLink(ev);
     document.getElementById('attLinkInput').value = link;
@@ -5799,6 +5815,7 @@
   document.getElementById('attToggleBtn').addEventListener('click', async ()=>{
     const ev = attCurrentEvent(); if(!ev) return;
     try{
+      if(!ev.open && fmPast(ev)){ showToast('The deadline has passed. Edit the program to change or clear the deadline first.', true); return; }
       await db.collection(ATT_COL).doc(ev.id).update({ open: !ev.open, ...attRosterFields(!ev.open) });
       showToast(ev.open ? 'Sign-in closed. The form no longer accepts new names.' : 'Sign-in open.');
     }catch(e){ showToast('Could not change sign-in — try again.', true); }
@@ -5847,10 +5864,18 @@
     document.getElementById('attProgramSelect').disabled = otherCycle;
     syncAttAwardFields();
     document.getElementById('attOpenInput').checked = ev ? !!ev.open : true;
+    document.getElementById('attDeadlineInput').value = ev ? fmToLocal(ev.closeAt) : '';
     document.getElementById('attModalOverlay').hidden = false;
     setTimeout(()=> document.getElementById('attTitleInput').focus(), 30);
   }
   function closeAttModal(){ document.getElementById('attModalOverlay').hidden = true; editingAttId = null; }
+  document.getElementById('attDeadlineClear').addEventListener('click', ()=>{ document.getElementById('attDeadlineInput').value = ''; });
+  document.getElementById('svDeadlineClear').addEventListener('click', ()=>{ document.getElementById('svDeadlineInput').value = ''; });
+  function fmCheckDeadline(id){
+    const t = fmFromLocal(document.getElementById(id).value);
+    if(t && t <= Date.now()){ showToast('The deadline is already past — choose a later date and time, or clear it.', true); document.getElementById(id).focus(); return null; }
+    return t;
+  }
   async function saveAttFromModal(){
     const v = id => document.getElementById(id).value.trim();
     const title = v('attTitleInput');
@@ -5863,6 +5888,8 @@
       venue: v('attVenueInput'), organiser: v('attOrganiserInput'), facilitator: v('attFacilitatorInput'),
       open: document.getElementById('attOpenInput').checked
     };
+    const attClose = fmCheckDeadline('attDeadlineInput'); if(attClose === null) return;
+    data.closeAt = attClose;
     const guideSel = document.getElementById('attGuideSelect');
     const btn = document.getElementById('attSaveBtn'); btn.disabled = true;
     try{
@@ -6045,7 +6072,7 @@
     const fbForms = svForms.filter(f=> svStats[f.id] && svStats[f.id].avg != null && svStats[f.id].n);
     const avgAll = fbForms.length ? fbForms.reduce((a,f)=> a + svStats[f.id].avg * svStats[f.id].n, 0) / fbForms.reduce((a,f)=> a + svStats[f.id].n, 0) : null;
     kpis.innerHTML = `
-      <div class="kpi"><div class="label">Forms</div><div class="value">${svForms.length}</div><div class="sub">${svForms.filter(f=>f.open).length} accepting responses</div></div>
+      <div class="kpi"><div class="label">Forms</div><div class="value">${svForms.length}</div><div class="sub">${svForms.filter(f=>fmLive(f)).length} accepting responses</div></div>
       <div class="kpi"><div class="label">Responses</div><div class="value">${known.length < svForms.length ? '…' : total}</div><div class="sub">all forms</div></div>
       <div class="kpi accent"><div class="label">Average rating</div><div class="value">${svFmtAvg(avgAll)}<span style="font-size:15px;color:var(--text-muted);font-weight:700;"> / 5</span></div><div class="sub">all rating questions, feedback &amp; survey forms</div></div>`;
 
@@ -6058,7 +6085,7 @@
         <td>${ev ? escapeHtml(ev.title || '') : '—'}</td>
         <td class="num">${st ? (st.n == null ? '—' : st.n) : '…'}</td>
         <td class="num">${st ? svFmtAvg(st.avg) : '…'}</td>
-        <td>${f.open ? '<span class="pill-status Pass"><span class="dot"></span>Open</span>' : '<span class="pill-status">Closed</span>'}</td>
+        <td>${fmLive(f) ? `<span class="pill-status Pass"><span class="dot"></span>Open</span>${f.closeAt ? `<div class="att-hint" style="margin:3px 0 0">until ${escapeHtml(fmDeadline(f.closeAt))}</div>` : ''}` : `<span class="pill-status">${f.open && fmPast(f) ? 'Deadline passed' : 'Closed'}</span>`}</td>
         <td class="actionscol"><div class="row-actions">
           <button class="btn btn-ghost btn-sm" title="QR code & dashboard" data-sv-open="${escapeHtml(f.id)}">📊</button>
           <button class="btn btn-ghost btn-sm" title="Edit questions" data-sv-edit="${escapeHtml(f.id)}">✏️</button>
@@ -6173,7 +6200,7 @@
     svStopResponses();
     svEditingId = f ? f.id : null;
     svOpenId = null;
-    svDraft = f ? JSON.parse(JSON.stringify({ title:f.title||'', kind:f.kind||'feedback', description:f.description||'', eventId:f.eventId||'', identity: f.identity === 'anon' ? 'anon' : 'staff', open:!!f.open, questions:f.questions||[] }))
+    svDraft = f ? JSON.parse(JSON.stringify({ title:f.title||'', kind:f.kind||'feedback', description:f.description||'', eventId:f.eventId||'', identity: f.identity === 'anon' ? 'anon' : 'staff', closeAt: Number(f.closeAt) || 0, open:!!f.open, questions:f.questions||[] }))
                 : { title:'', kind: kind || 'feedback', description:'', eventId:'', identity: 'staff', open:true, questions: kind === 'survey' ? [] : svTemplate() };
     if(!f && preset){ svDraft.title = preset.title || ''; svDraft.description = preset.description || ''; svDraft.questions = preset.questions || []; }
     document.getElementById('svEditHeading').textContent = f ? 'Edit form' : (svDraft.kind === 'survey' ? 'New survey' : 'New feedback form');
@@ -6185,6 +6212,7 @@
     es.value = attEvents.some(e=> e.id === svDraft.eventId) ? svDraft.eventId : '';
     document.getElementById('svIdentitySelect').value = svDraft.identity;
     document.getElementById('svOpenInput').checked = svDraft.open;
+    document.getElementById('svDeadlineInput').value = fmToLocal(svDraft.closeAt);
     svRenderQs();
     svShow('edit');
     window.scrollTo({ top:0, behavior:'smooth' });
@@ -6280,7 +6308,9 @@
     if(bad >= 0){ showToast(`Item ${bad + 1} (${qs[bad].type === 'section' ? 'section heading' : 'question'}) has no text.`, true); return; }
     const badOpt = qs.findIndex(q=> (q.type === 'single' || q.type === 'multi') && q.options.length < 2);
     if(badOpt >= 0){ showToast(`Question ${badOpt + 1} needs at least 2 answers to choose from.`, true); return; }
+    const svClose = fmCheckDeadline('svDeadlineInput'); if(svClose === null) return;
     const data = {
+      closeAt: svClose,
       title, kind: v('svKindSelect') === 'survey' ? 'survey' : 'feedback', description: v('svDescInput').slice(0, 600),
       eventId: v('svEventSelect'), identity: v('svIdentitySelect') === 'anon' ? 'anon' : 'staff', open: document.getElementById('svOpenInput').checked, year: currentYear,
       questions: qs, qids: qs.map(q=> q.id)
@@ -6660,7 +6690,7 @@
     const ev = f.eventId ? attEvents.find(e=> e.id === f.eventId) : null;
     document.getElementById('svDetailTitle').textContent = f.title || 'Untitled form';
     document.getElementById('svDetailMeta').textContent = [kindLbl, ev ? 'Program: ' + (ev.title || '') : '', `${(f.questions||[]).length} question${(f.questions||[]).length===1?'':'s'}`,
-      f.identity === 'anon' ? 'Anonymous' : 'Staff no. lookup', f.open ? 'Accepting responses' : 'Responses stopped'].filter(Boolean).join(' · ');
+      f.identity === 'anon' ? 'Anonymous' : 'Staff no. lookup', fmLive(f) ? 'Accepting responses' + (f.closeAt ? ' until ' + fmDeadline(f.closeAt) : '') : (f.open && fmPast(f) ? 'Deadline passed ' + fmDeadline(f.closeAt) : 'Responses stopped')].filter(Boolean).join(' · ');
     document.getElementById('svToggleBtn').textContent = f.open ? 'Stop responses' : 'Accept responses';
     const link = svLink(f);
     document.getElementById('svLinkInput').value = link;
@@ -6821,6 +6851,7 @@
   document.getElementById('svToggleBtn').addEventListener('click', async ()=>{
     const f = svCurrent(); if(!f) return;
     if(!f.open && !(f.questions || []).length){ showToast('Add questions first.', true); return; }
+    if(!f.open && fmPast(f)){ showToast('The deadline has passed. Edit questions → change or clear the deadline first.', true); return; }
     try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open, ...attRosterFields(!f.open && (f.identity !== 'anon' || svHasPerson(f)), true) }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
     catch(e){ showToast('Could not change — try again.', true); }
   });
@@ -7412,6 +7443,7 @@
     if(ev.venue) meta.appendChild(li('📍', ev.venue));
     if(ev.facilitator) meta.appendChild(li('🎤', ev.facilitator));
     if(ev.organiser) meta.appendChild(li('🏢', ev.organiser));
+    if(Number(ev.closeAt) > 0) meta.appendChild(li('⏳', 'Tarikh akhir daftar: ' + fmDeadline(ev.closeAt)));
   }
   function showState(kind, title, text, who, again){
     $('hdFormCard').hidden = true; $('hdStateCard').hidden = false;
@@ -7421,7 +7453,7 @@
     $('hdAgain').hidden = !again;
   }
   function eventFailed(title, text){ $('hdEventCard').hidden = true; showState('warn', title, text); }
-  function showClosed(){ showState('warn', 'Pendaftaran ditutup', 'Pendaftaran kehadiran untuk program ini tidak dibuka sekarang. Sila hubungi penganjur.'); }
+  function showClosed(){ showState('warn', 'Pendaftaran ditutup', ev && fmPast(ev) ? 'Tarikh akhir pendaftaran (' + fmDeadline(ev.closeAt) + ') telah tamat. Sila hubungi penganjur.' : 'Pendaftaran kehadiran untuk program ini tidak dibuka sekarang. Sila hubungi penganjur.'); }
 
   /* ---------- staff no.: suggestions + auto-fill ---------- */
   const digits = v => String(v || '').replace(/\D/g, '');
@@ -7547,7 +7579,7 @@
       if(/permission/i.test(code)){
         // Either sign-in has just closed, or this staff no. / phone is already on the list.
         let closed = false;
-        try{ const s = await fb.collection('att_events').doc(eventId).get(); closed = !s || s.open !== true; }catch(_){}
+        try{ const s = await fb.collection('att_events').doc(eventId).get(); closed = !fmLive(s); }catch(_){}
         if(closed) showClosed();
         else fail(got.d.idNo
           ? 'No. pekerja ini sudah didaftarkan untuk program ini. Jika ini bukan anda, sila maklumkan kepada penganjur.'
@@ -7565,7 +7597,7 @@
   $('hdAgain').addEventListener('click', ()=>{
     try{ localStorage.removeItem(doneKey); }catch(_){}
     $('hdForm').reset(); unpick(); hideSuggest(); $('hdErr').hidden = true;
-    if(ev && ev.open !== true) return showClosed();
+    if(!fmLive(ev)) return showClosed();
     $('hdStateCard').hidden = true; $('hdFormCard').hidden = false;
     setTimeout(()=> $('hdStaff').focus(), 50);
   });
@@ -7583,7 +7615,7 @@
     showEvent();
     let done = null; try{ done = JSON.parse(localStorage.getItem(doneKey) || 'null'); }catch(_){}
     if(done && done.name) return showState('ok', 'Anda sudah mendaftar', `Kehadiran anda telah direkodkan${done.when ? ' pada ' + done.when : ''}.`, done.name, true);
-    if(ev.open !== true) return showClosed();
+    if(!fmLive(ev)) return showClosed();
     syncPhone();
     $('hdFormCard').hidden = false;
   })();
@@ -7695,7 +7727,7 @@
     $('spAgain').hidden = !again;
   }
   function failed(title, text){ $('spHeadCard').hidden = true; showState('warn', title, text); }
-  function closed(){ showState('warn', 'Borang ditutup', 'Borang ini tidak menerima jawapan sekarang. Terima kasih.'); }
+  function closed(){ showState('warn', 'Borang ditutup', form && fmPast(form) ? 'Tarikh akhir (' + fmDeadline(form.closeAt) + ') telah tamat. Borang ini tidak menerima jawapan lagi. Terima kasih.' : 'Borang ini tidak menerima jawapan sekarang. Terima kasih.'); }
 
   function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   function pressGroup(container, btns, multi, onChange){
@@ -7881,7 +7913,7 @@
       const code = (err && (err.code || err.message)) || '';
       if(/permission/i.test(code)){
         let isClosed = false;
-        try{ const s = await fb.collection('fb_forms').doc(formId).get(); isClosed = !s || s.open !== true; }catch(_){}
+        try{ const s = await fb.collection('fb_forms').doc(formId).get(); isClosed = !fmLive(s); }catch(_){}
         if(isClosed) closed();
         else if(form.identity !== 'anon') fail(got.d.staffNo
           ? 'No. pekerja ini sudah menghantar jawapan untuk borang ini. Jika ini bukan anda, sila maklumkan kepada penganjur.'
@@ -7893,7 +7925,7 @@
   });
   $('spAgain').addEventListener('click', ()=>{
     try{ localStorage.removeItem(doneKey); }catch(_){}
-    if(!form || form.open !== true) return closed();
+    if(!fmLive(form)) return closed();
     Object.keys(answers).forEach(k=> delete answers[k]);
     $('spForm').reset(); unpick(); hideSuggest(); renderQuestions(); $('spErr').hidden = true;
     $('spStateCard').hidden = true; $('spFormCard').hidden = false;
@@ -7912,10 +7944,10 @@
     $('spLoading').hidden = true; $('spInfo').hidden = false;
     $('spTitle').textContent = form.title || '';
     if(form.description){ $('spDesc').textContent = form.description; $('spDesc').hidden = false; }
-    $('spNote').textContent = form.identity === 'anon' ? 'Jawapan anda adalah tanpa nama.' : 'Jawapan anda hanya dilihat oleh Talent Management.';
+    $('spNote').textContent = (form.identity === 'anon' ? 'Jawapan anda adalah tanpa nama.' : 'Jawapan anda hanya dilihat oleh Talent Management.') + (Number(form.closeAt) > 0 ? ' Tarikh akhir: ' + fmDeadline(form.closeAt) + '.' : '');
     let done = null; try{ done = localStorage.getItem(doneKey); }catch(_){}
     if(done) return showState('ok', 'Anda sudah menghantar', 'Terima kasih. Jawapan anda telah diterima.', true);
-    if(form.open !== true || !(form.questions || []).length) return closed();
+    if(!fmLive(form) || !(form.questions || []).length) return closed();
     roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || ''), g: r.g != null ? String(r.g) : '' }));
     if(form.identity !== 'anon'){
       roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || ''), g: r.g != null ? String(r.g) : '' }));
