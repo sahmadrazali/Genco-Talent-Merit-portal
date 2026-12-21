@@ -906,6 +906,9 @@
   .sv-rate button, .sv-opt{ appearance:none; border:1.5px solid var(--border); background:var(--surface-2); color:var(--text); border-radius:12px; font:inherit; cursor:pointer; }
   .sv-rate button{ height:48px; font-size:17px; font-weight:800; }
   .sv-rate button[aria-pressed="true"]{ border-color:var(--accent); background:var(--accent); color:#fff; }
+  .sv-rate.na{ grid-template-columns:repeat(5,1fr) 1.6fr; }
+  .sv-rate button.na{ font-size:13px; font-weight:700; }
+  .sv-max-note{ color:var(--danger,#c62828); font-weight:700; }
   .sv-rate-ends{ display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--text-muted); margin-top:6px; }
   .sv-opts{ display:grid; gap:8px; }
   .sv-opts.two{ grid-template-columns:1fr 1fr; }
@@ -1550,6 +1553,7 @@
           <p>Build a feedback or survey form, share its QR code or link, and watch the answers come in. Anyone can answer on their phone — no login needed.</p>
         </div>
         <div class="att-head-actions">
+          <button class="btn admin-only" id="svNewGtpBtn" type="button" title="GTP Soal Selidik 2026 &amp; Perancangan Aktiviti 2027">+ GTP survey</button>
           <button class="btn admin-only" id="svNewSurveyBtn" type="button">+ New survey</button>
           <button class="btn btn-primary admin-only" id="svNewFeedbackBtn" type="button">+ New feedback</button>
         </div>
@@ -5321,14 +5325,16 @@
   function attLink(ev){ return location.origin + location.pathname + '#hadir-' + ev.id; }
   // Talent list given to the sign-in form (staff no., name, department) so a
   // staff no. fills in the rest. Only kept on the program while sign-in is open.
-  function attRosterFields(open){
+  function attRosterFields(open, withGroup){
     if(!open) return { roster: [], rosterIds: [] };
     const seen = new Set(), roster = [];
     talents.forEach(t=>{
       const s = String(t.staffId != null && t.staffId !== '' ? t.staffId : t.id || '').replace(/\D/g, '');
       if(!/^\d{4,12}$/.test(s) || seen.has(s)) return;
       seen.add(s);
-      roster.push({ s, n: String(t.name || '').slice(0, 120), d: String(t.dept || '').slice(0, 150) });
+      const r = { s, n: String(t.name || '').slice(0, 120), d: String(t.dept || '').slice(0, 150) };
+      if(withGroup && t.group != null && t.group !== '') r.g = String(t.group);
+      roster.push(r);
     });
     return { roster, rosterIds: roster.map(r=>r.s) };
   }
@@ -5929,6 +5935,60 @@
       { type:'long', text:'Please leave your comment or suggestion for any improvement.', required:false }
     ].map(q=> ({ id: svNewId('q'), options: [], low: '', high: '', ...q }));
   }
+  // GTP: Soal Selidik & Maklum Balas Program 2026 serta Perancangan Aktiviti 2027 (v3)
+  function svTemplateGTP(){
+    const S = text=> ({ type:'section', text, required:false });
+    const P = text=> ({ type:'rating', text, required:true, low:'Sangat tidak puas hati', high:'Sangat puas hati' });
+    const A = text=> ({ ...P(text), na:'Tidak hadir' });
+    const C = (type, text, options, extra)=> ({ type, text, options, required: type !== 'multi', ...(extra || {}) });
+    const L = (text, req)=> ({ type:'long', text, required: !!req });
+    const T = (text, req)=> ({ type:'short', text, required: !!req });
+    const M1 = ['Batch 1 · 31 Mac – 1 Apr 2027 (Rabu – Khamis) · TNB Ipoh (Ulu Kinta)', 'Batch 2 · 14 – 15 Apr 2027 (Rabu – Khamis) · TNB MITC Melaka', 'Batch 3 · 28 – 29 Apr 2027 (Rabu – Khamis) · TNB Kuantan'];
+    const M2 = ['Batch 1 · 14 – 15 Jul 2027 (Rabu – Khamis) · TNB Sri Manjung', 'Batch 2 · 28 – 29 Jul 2027 (Rabu – Khamis) · TNB Muar', 'Batch 3 · 11 – 12 Ogos 2027 (Rabu – Khamis) · TNB Kuala Kangsar'];
+    const GLG = ['12 Jan', '26 Jan', '2 Feb (satu sesi sahaja, Ramadan bermula 8 Feb)', '23 Mac (cuti negeri Johor)', '30 Mac (cuti negeri Sabah)', '13 Apr', '27 Apr', '11 Mei', '25 Mei', '15 Jun', '22 Jun', '13 Jul', '27 Jul', '3 Ogos', '17 Ogos', '14 Sep', '28 Sep', '12 Okt', '26 Okt', '9 Nov', '23 Nov', '7 Dis', '14 Dis'].map(d=> d.replace(/^(\d+ \S+)/, '$1 2027'));
+    const IC = ['Sesi 1 · 20 Jan 2027 (Rabu) · SJ Tuanku Muhriz (Jimah)', 'Sesi 2 · 21 Apr 2027 (Rabu) · SJ Sg Perak – Bersia', 'Sesi 3 · 16 Jun 2027 (Rabu) · SJ Sultan Ibrahim (SIPP)', 'Sesi 4 · 8 Sep 2027 (Rabu) · SJSAS (SJ Manjung)', 'Sesi 5 · 17 Nov 2027 (Rabu) · SJ Prai'];
+    return [
+      S('Bahagian A: Maklumat Peserta'),
+      { ...T('Stesen / Projek / Bahagian', true), auto:'dept' },
+      T('Jawatan & Gred', true),
+      C('single', 'Kumpulan', ['Group 1', 'Group 2', 'Group 3', 'Group 4'], { auto:'group' }),
+      S('Bahagian B: Kepuasan Aktiviti GTP 2026'),
+      A('B1. Kepuasan aktiviti: GLG Observer'),
+      A('B1. Kepuasan aktiviti: Latihan Modul Pembangunan'),
+      A('B1. Kepuasan aktiviti: Knowledge Exchange (KE)'),
+      A('B1. Kepuasan aktiviti: Inspiring Conversation'),
+      T('B1. Lain-lain aktiviti (jika ada), nyatakan:', false),
+      { ...A('B1. Kepuasan aktiviti: Lain-lain (yang dinyatakan di atas)'), required:false },
+      P('B2. Program membantu pembangunan kepimpinan saya'),
+      P('B2. Kualiti pengisian, penceramah dan fasilitator'),
+      P('B2. Jadual, kekerapan dan tempoh aktiviti sesuai'),
+      P('B2. Logistik dan tempat program'),
+      L('B3. Aktiviti manakah yang paling bermanfaat kepada anda? Nyatakan sebabnya.', true),
+      L('B4. Apakah penambahbaikan yang anda cadangkan?', false),
+      S('Bahagian C: Cadangan Pembaharuan Aktiviti'),
+      C('multi', 'C1. Inisiatif baharu manakah yang anda mahu dalam GTP 2027? (Boleh pilih lebih daripada satu)', ['Knowledge capture daripada pakar yang akan bersara', 'Lessons learned projek & outage', 'CSR – baitijanati / sukarelawan', 'Projek digital / AI di tempat kerja', 'Lain-lain']),
+      T('C1. Jika Lain-lain, nyatakan:', false),
+      L('C2. Cadangan aktiviti baharu atau pembaharuan lain untuk GTP 2027', false),
+      S('Bahagian D: Latihan Modul Pembangunan'),
+      C('multi', 'D1. Topik modul yang anda mahu untuk 2027 (pilih maksimum 3)', ['Kepimpinan & mengurus pasukan', 'Penyelesaian masalah (RCA / 5-Why)', 'Komunikasi & pembentangan berkesan', 'Digital & AI di tempat kerja', 'Pemikiran strategik & membuat keputusan', 'Pengurusan perubahan', 'Kewangan untuk bukan kewangan (plant economics)', 'Coaching & mentoring', 'Pengurusan projek', 'Pengurusan pihak berkepentingan', 'Lain-lain'], { max:3, required:true }),
+      T('D1. Jika Lain-lain, nyatakan:', false),
+      S('Bahagian E: Perancangan Aktiviti 2027 (semua tarikh telah disemak: bukan cuti umum, bulan Ramadan atau cuti Hari Raya)'),
+      C('single', 'E1. Latihan Modul 1 “Strategic Agile Leadership in the Digital Energy Era” (2 hari). Pilihan PERTAMA anda:', M1),
+      C('single', 'E1. Latihan Modul 1: Pilihan KEDUA anda (setiap peserta hanya menghadiri satu batch)', M1),
+      C('single', 'E2. Latihan Modul 2 “Strategic Leadership & Influence: Leading Up, Down and Across (LUDA)” (2 hari). Pilihan PERTAMA anda:', M2),
+      C('single', 'E2. Latihan Modul 2: Pilihan KEDUA anda (setiap peserta hanya menghadiri satu batch)', M2),
+      C('multi', 'E3. GLG Observer: 23 sesi pada hari Selasa, 2 kali sebulan. Tandakan tarikh yang anda boleh hadir.', GLG, { required:true }),
+      C('multi', 'E4. Inspiring Conversation & Plant Site Visit (5 sesi di stesen). Tandakan sesi yang anda boleh hadir.', IC, { required:true }),
+      S('Bahagian F: Komen Tambahan'),
+      L('F1. Komen atau cadangan lain kepada urus setia GTP', false),
+      C('single', 'F2. Adakah anda masih berminat untuk menyertai Genco Talent Program (GTP)?', ['Ya, saya masih berminat', 'Tidak berminat']),
+      L('F2. Jika tidak berminat, sila nyatakan alasan dan sebab:', false)
+    ].map(q=> ({ id: svNewId('q'), options: [], low: '', high: '', ...q }));
+  }
+  var SV_GTP_PRESET = {
+    title: 'GTP: Soal Selidik & Maklum Balas Program 2026 serta Perancangan Aktiviti 2027',
+    description: 'Terima kasih atas penyertaan dan komitmen anda sepanjang Genco Talent Program (GTP) 2026. Soal selidik ini mendapatkan maklum balas anda tentang aktiviti 2026, cadangan pembaharuan dan latihan modul, serta tarikh yang sesuai untuk aktiviti GTP 2027. Skala: 1 = Sangat tidak puas hati, 2 = Tidak puas hati, 3 = Sederhana, 4 = Puas hati, 5 = Sangat puas hati. Masa menjawab: lebih kurang 10–15 minit. Urus Setia GTP · Talent Succession Analytics, NTD, PEX, TNB Genco.'
+  };
   function svBlankQ(type){
     const q = { id: svNewId('q'), type, text:'', required: true, options: [], low:'', high:'' };
     if(type === 'rating'){ q.low = 'Sangat lemah'; q.high = 'Cemerlang'; }
@@ -5936,12 +5996,13 @@
     if(type === 'long' || type === 'short' || type === 'section') q.required = false;
     return q;
   }
-  function svOpenEditor(f, kind){
+  function svOpenEditor(f, kind, preset){
     svStopResponses();
     svEditingId = f ? f.id : null;
     svOpenId = null;
     svDraft = f ? JSON.parse(JSON.stringify({ title:f.title||'', kind:f.kind||'feedback', description:f.description||'', eventId:f.eventId||'', identity: f.identity === 'anon' ? 'anon' : 'staff', open:!!f.open, questions:f.questions||[] }))
                 : { title:'', kind: kind || 'feedback', description:'', eventId:'', identity: 'staff', open:true, questions: kind === 'survey' ? [] : svTemplate() };
+    if(!f && preset){ svDraft.title = preset.title || ''; svDraft.description = preset.description || ''; svDraft.questions = preset.questions || []; }
     document.getElementById('svEditHeading').textContent = f ? 'Edit form' : (svDraft.kind === 'survey' ? 'New survey' : 'New feedback form');
     document.getElementById('svTitleInput').value = svDraft.title;
     document.getElementById('svKindSelect').value = svDraft.kind;
@@ -5978,7 +6039,9 @@
         <input type="text" data-k="text" maxlength="300" placeholder="${q.type === 'section' ? 'Section title, e.g. Part 1 : Content' : 'Type the question'}" value="${escapeHtml(q.text || '')}">
         ${q.type === 'single' || q.type === 'multi' ? `<textarea data-k="options" rows="${Math.max(3, (q.options||[]).length + 1)}" placeholder="One answer per line">${escapeHtml((q.options || []).join('\n'))}</textarea>` : ''}
         <div class="sv-q-sub">
-          ${q.type === 'rating' ? `<span>1 =</span><input type="text" data-k="low" maxlength="40" value="${escapeHtml(q.low || '')}" placeholder="e.g. Sangat lemah"><span>5 =</span><input type="text" data-k="high" maxlength="40" value="${escapeHtml(q.high || '')}" placeholder="e.g. Cemerlang">` : ''}
+          ${q.type === 'rating' ? `<span>1 =</span><input type="text" data-k="low" maxlength="40" value="${escapeHtml(q.low || '')}" placeholder="e.g. Sangat lemah"><span>5 =</span><input type="text" data-k="high" maxlength="40" value="${escapeHtml(q.high || '')}" placeholder="e.g. Cemerlang"><span>Extra:</span><input type="text" data-k="na" maxlength="40" value="${escapeHtml(q.na || '')}" placeholder="optional, e.g. Tidak hadir" title="An extra answer beside 1–5 that is not counted in the average">` : ''}
+          ${q.type === 'single' || q.type === 'short' ? `<label title="Filled in when a GT talent enters their staff no. They can still change it.">Auto-fill <select data-k="auto"><option value="">—</option>${q.type === 'single' ? `<option value="group"${q.auto === 'group' ? ' selected' : ''}>Group (e.g. Group 1)</option>` : `<option value="dept"${q.auto === 'dept' ? ' selected' : ''}>Department</option>`}</select></label>` : ''}
+          ${q.type === 'multi' ? `<label title="0 = no limit">Max picks <input type="number" data-k="max" min="0" max="30" value="${Number(q.max) || 0}" style="width:64px"></label>` : ''}
           ${q.type === 'section' ? '<span>Shown as a heading. Ratings under it are averaged together in the dashboard.</span>' : `<label><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>`}
         </div>
       </div>`).join('');
@@ -5986,13 +6049,15 @@
   document.getElementById('svQList').addEventListener('input', e=>{
     const box = e.target.closest('.sv-q'); if(!box || !svDraft) return;
     const q = svDraft.questions[Number(box.dataset.i)]; const k = e.target.dataset.k; if(!q || !k) return;
-    if(k === 'text' || k === 'low' || k === 'high') q[k] = e.target.value;
+    if(k === 'text' || k === 'low' || k === 'high' || k === 'na') q[k] = e.target.value;
+    else if(k === 'max') q.max = Math.max(0, Math.min(30, parseInt(e.target.value, 10) || 0));
     else if(k === 'options') q.options = e.target.value.split('\n').map(s=> s.trim()).filter(Boolean).slice(0, 30);
   });
   document.getElementById('svQList').addEventListener('change', e=>{
     const box = e.target.closest('.sv-q'); if(!box || !svDraft) return;
     const q = svDraft.questions[Number(box.dataset.i)]; const k = e.target.dataset.k; if(!q || !k) return;
     if(k === 'required') q.required = e.target.checked;
+    else if(k === 'auto') q.auto = e.target.value;
     else if(k === 'type'){
       const nq = svBlankQ(e.target.value);
       q.type = nq.type;
@@ -6033,7 +6098,10 @@
     const qs = svDraft.questions.map(q=>({
       id: q.id, type: q.type, text: String(q.text || '').trim().slice(0, 300), required: q.type !== 'section' && !!q.required,
       options: (q.type === 'single' || q.type === 'multi') ? (q.options || []).map(s=> String(s).slice(0, 120)) : [],
-      low: q.type === 'rating' ? String(q.low || '').slice(0, 40) : '', high: q.type === 'rating' ? String(q.high || '').slice(0, 40) : ''
+      low: q.type === 'rating' ? String(q.low || '').slice(0, 40) : '', high: q.type === 'rating' ? String(q.high || '').slice(0, 40) : '',
+      ...(q.type === 'rating' && String(q.na || '').trim() ? { na: String(q.na).trim().slice(0, 40) } : {}),
+      ...(q.type === 'multi' && Number(q.max) > 0 ? { max: Math.min(30, Number(q.max)) } : {}),
+      ...((q.auto === 'group' && q.type === 'single') || (q.auto === 'dept' && (q.type === 'short' || q.type === 'long')) ? { auto: q.auto } : {})
     }));
     const bad = qs.findIndex(q=> !q.text);
     if(bad >= 0){ showToast(`Item ${bad + 1} (${qs[bad].type === 'section' ? 'section heading' : 'question'}) has no text.`, true); return; }
@@ -6048,11 +6116,11 @@
     try{
       let id = svEditingId;
       if(id){
-        await db.collection(SV_COL).doc(id).update({ ...data, ...attRosterFields(data.open && data.identity !== 'anon') });
+        await db.collection(SV_COL).doc(id).update({ ...data, ...attRosterFields(data.open && data.identity !== 'anon', true) });
         showToast('Form saved.');
       } else {
         id = svNewId();
-        await db.collection(SV_COL).doc(id).set({ ...data, ...attRosterFields(data.open && data.identity !== 'anon'), createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
+        await db.collection(SV_COL).doc(id).set({ ...data, ...attRosterFields(data.open && data.identity !== 'anon', true), createdAt: Date.now(), createdBy: currentUser ? (currentUser.displayName || currentUser.username) : '' });
         logActivity(`Created ${data.kind} form “${title}”`);
         showToast(qs.length ? 'Form created. Share the QR code or link.' : 'Form created. Add questions before sharing it.');
       }
@@ -6068,6 +6136,7 @@
   document.getElementById('svEditBackBtn').addEventListener('click', svBackToList);
   document.getElementById('svNewFeedbackBtn').addEventListener('click', ()=> svOpenEditor(null, 'feedback'));
   document.getElementById('svNewSurveyBtn').addEventListener('click', ()=> svOpenEditor(null, 'survey'));
+  document.getElementById('svNewGtpBtn').addEventListener('click', ()=> svOpenEditor(null, 'survey', { ...SV_GTP_PRESET, questions: svTemplateGTP() }));
 
   /* ---------- Import: turn a sample form (text lines / table rows) into questions ----------
      items: [{ t:'p', text, lvl? }] for paragraphs/lines, [{ t:'row', cells:[...] }] for table rows. */
@@ -6403,7 +6472,7 @@
       if(svOpenId === id) svRenderDetail();
     }, err=>{ console.warn('responses snapshot error', err); showToast('Could not load the responses.', true); });
     if(f.open && f.identity !== 'anon' && talentsFromDb){
-      const want = attRosterFields(true);
+      const want = attRosterFields(true, true);
       if(JSON.stringify(Array.isArray(f.roster) ? f.roster : []) !== JSON.stringify(want.roster))
         db.collection(SV_COL).doc(id).update(want).catch(e=> console.warn('roster refresh failed', e));
     }
@@ -6472,9 +6541,11 @@
       if(!vals.length) return `<div class="sv-qcard">${head}<p class="sv-none">No answers yet.</p></div>`;
       if(q.type === 'rating'){
         const nums = vals.map(Number).filter(v=> v >= 1 && v <= 5);
-        const a = nums.reduce((s,v)=> s + v, 0) / (nums.length || 1);
+        const a = nums.length ? (nums.reduce((s,v)=> s + v, 0) / nums.length).toFixed(1) : '—';
+        const nNa = vals.length - nums.length;
         const bars = [5,4,3,2,1].map(k=> svBarRow(k === 5 && q.high ? `5 · ${q.high}` : k === 1 && q.low ? `1 · ${q.low}` : String(k), nums.filter(v=> v === k).length, nums.length, `Rating ${k}`)).join('');
-        return `<div class="sv-qcard">${head}<div class="sv-big"><b>${a.toFixed(1)}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div></div>`;
+        const naNote = q.na || nNa ? `<p class="att-hint">${escapeHtml(q.na || 'N/A')}: ${nNa} — not counted in the average.</p>` : '';
+        return `<div class="sv-qcard">${head}<div class="sv-big"><b>${a}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div>${naNote}</div>`;
       }
       if(q.type === 'single' || q.type === 'yesno' || q.type === 'multi'){
         const opts = q.type === 'yesno' ? ['Ya', 'Tidak'] : (q.options || []).slice();
@@ -6497,7 +6568,7 @@
   document.getElementById('svToggleBtn').addEventListener('click', async ()=>{
     const f = svCurrent(); if(!f) return;
     if(!f.open && !(f.questions || []).length){ showToast('Add questions first.', true); return; }
-    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open, ...attRosterFields(!f.open && f.identity !== 'anon') }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
+    try{ await db.collection(SV_COL).doc(f.id).update({ open: !f.open, ...attRosterFields(!f.open && f.identity !== 'anon', true) }); showToast(f.open ? 'Responses stopped. The form no longer accepts answers.' : 'Accepting responses.'); }
     catch(e){ showToast('Could not change — try again.', true); }
   });
   function svConfirmDelete(f){
@@ -6562,10 +6633,11 @@
     allQs.forEach(q=>{
       if(q.type === 'section'){ sum.row(r0++, 0, [q.text, '', '', ''], ['cat', 'cat', 'cat', 'cat']); return; }
       const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
-      const extra = q.type === 'rating' && vals.length ? ` — average ${(vals.map(Number).reduce((s,v)=> s + v, 0) / vals.length).toFixed(2)}` : '';
+      const rn = q.type === 'rating' ? vals.map(Number).filter(v=> v >= 1 && v <= 5) : [];
+      const extra = rn.length ? ` — average ${(rn.reduce((s,v)=> s + v, 0) / rn.length).toFixed(2)}` : '';
       sum.row(r0++, 0, [`Q${nums[q.id]}. ${q.text}${extra}`, SV_TYPE_LABEL[q.type] || q.type, vals.length, ''], ['key', 'txt', 'num', 'txt']);
       let opts = null;
-      if(q.type === 'rating') opts = ['5','4','3','2','1'];
+      if(q.type === 'rating') opts = ['5','4','3','2','1'].concat(q.na ? [q.na] : []);
       else if(q.type === 'yesno') opts = ['Ya','Tidak'];
       else if(q.type === 'single' || q.type === 'multi') opts = (q.options || []).slice();
       if(opts){
@@ -7208,9 +7280,31 @@
     $('spMatchName').textContent = r.n || '';
     $('spMatchSub').textContent = ['No. pekerja ' + r.s, r.d].filter(Boolean).join(' · ');
     $('spMatch').hidden = false; $('spManual').hidden = true; $('spErr').hidden = true;
-    syncPhone();
+    syncPhone(); applyAuto(r);
   }
-  function unpick(){ picked = null; $('spMatch').hidden = true; $('spManual').hidden = false; syncPhone(); }
+  function unpick(){ picked = null; $('spMatch').hidden = true; $('spManual').hidden = false; syncPhone(); applyAuto(null); }
+  // Questions marked auto ('group' / 'dept') are filled from the talent list; the person can still change them.
+  function applyAuto(r){
+    (form && form.questions || []).forEach(q=>{
+      if(!q.auto) return;
+      const box = document.querySelector(`#spQuestions [data-q="${CSS.escape(q.id)}"]`); if(!box) return;
+      let val = '';
+      if(r && q.auto === 'dept') val = r.d || '';
+      if(r && q.auto === 'group' && r.g){ const g = String(r.g).trim(); val = (q.options || []).find(o=> o === g || o.replace(/\D/g, '') === g.replace(/\D/g, '')) || ''; }
+      const note = box.querySelector('.sv-auto');
+      if(q.type === 'single'){
+        if(!val && !box.dataset.auto) return;
+        box.querySelectorAll('.sv-opt').forEach(b=>{ const on = !!val && b.dataset.v === val; b.setAttribute('aria-pressed', String(on)); const mk = b.querySelector('.mk'); if(mk) mk.textContent = on ? '✓' : ''; });
+      } else {
+        const inp = box.querySelector('input,textarea'); if(!inp) return;
+        if(!val && !box.dataset.auto) return;
+        inp.value = val;
+      }
+      answers[q.id] = val || undefined;
+      if(val){ box.dataset.auto = '1'; box.classList.remove('bad'); if(!note) box.appendChild(el('div', 'hd-help sv-auto', '✓ Diisi automatik daripada no. pekerja. Boleh ditukar jika salah.')); }
+      else { delete box.dataset.auto; if(note) note.remove(); }
+    });
+  }
   $('spStaff').addEventListener('input', ()=>{
     const q = digits($('spStaff').value);
     if($('spStaff').value !== q) $('spStaff').value = q;
@@ -7259,11 +7353,12 @@
       if(q.required){ const r = el('span', 'req', '*'); r.setAttribute('aria-label', 'wajib'); t.appendChild(r); }
       box.appendChild(t);
       if(q.type === 'rating'){
-        const row = el('div', 'sv-rate'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', q.text);
+        const row = el('div', 'sv-rate' + (q.na ? ' na' : '')); row.setAttribute('role', 'group'); row.setAttribute('aria-label', q.text);
         const btns = [1,2,3,4,5].map(n=>{ const b = el('button', '', String(n)); b.type = 'button'; b.dataset.v = String(n); b.setAttribute('aria-pressed', 'false'); row.appendChild(b); return b; });
+        if(q.na){ const b = el('button', 'na', q.na); b.type = 'button'; b.dataset.v = q.na; b.setAttribute('aria-pressed', 'false'); row.appendChild(b); btns.push(b); }
         box.appendChild(row);
         if(q.low || q.high){ const ends = el('div', 'sv-rate-ends'); ends.append(el('span', '', q.low ? '1 = ' + q.low : ''), el('span', '', q.high ? '5 = ' + q.high : '')); box.appendChild(ends); }
-        pressGroup(box, btns, false, v=>{ answers[q.id] = v.length ? Number(v[0]) : undefined; });
+        pressGroup(box, btns, false, v=>{ answers[q.id] = !v.length ? undefined : (/^[1-5]$/.test(v[0]) ? Number(v[0]) : v[0]); });
       } else if(q.type === 'single' || q.type === 'multi' || q.type === 'yesno'){
         const opts = q.type === 'yesno' ? ['Ya', 'Tidak'] : (q.options || []);
         const list = el('div', 'sv-opts' + (q.type === 'yesno' ? ' two' : ''));
@@ -7272,7 +7367,14 @@
           b.append(el('span', 'mk'), el('span', '', o)); list.appendChild(b); return b;
         });
         box.appendChild(list);
-        if(q.type === 'multi') box.appendChild(el('div', 'hd-help', 'Boleh pilih lebih daripada satu.'));
+        const maxN = q.type === 'multi' ? Number(q.max) || 0 : 0;
+        const help = q.type === 'multi' ? el('div', 'hd-help', maxN ? `Pilih maksimum ${maxN}.` : 'Boleh pilih lebih daripada satu.') : null;
+        if(help) box.appendChild(help);
+        if(maxN) btns.forEach(b=> b.addEventListener('click', e=>{
+          if(b.getAttribute('aria-pressed') !== 'true' && btns.filter(x=> x.getAttribute('aria-pressed') === 'true').length >= maxN){
+            e.stopImmediatePropagation(); help.classList.add('sv-max-note'); help.textContent = `Maksimum ${maxN} pilihan. Buang satu pilihan dahulu.`;
+          } else { help.classList.remove('sv-max-note'); help.textContent = `Pilih maksimum ${maxN}.`; }
+        }));
         pressGroup(box, btns, q.type === 'multi', v=>{ answers[q.id] = q.type === 'multi' ? v : v[0]; });
       } else {
         const inp = q.type === 'long' ? el('textarea') : el('input');
@@ -7384,7 +7486,7 @@
     if(done) return showState('ok', 'Anda sudah menghantar', 'Terima kasih. Jawapan anda telah diterima.', true);
     if(form.open !== true || !(form.questions || []).length) return closed();
     if(form.identity !== 'anon'){
-      roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || '') }));
+      roster = (Array.isArray(form.roster) ? form.roster : []).filter(r=> r && r.s).map(r=>({ s: String(r.s), n: String(r.n || ''), d: String(r.d || ''), g: r.g != null ? String(r.g) : '' }));
       byId = new Map(roster.map(r=> [r.s, r]));
       $('spIdentity').hidden = false; syncPhone();
     }
