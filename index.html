@@ -6682,10 +6682,11 @@
         const nums = vals.map(Number).filter(v=> v >= 1 && v <= 5);
         const a = nums.length ? (nums.reduce((s,v)=> s + v, 0) / nums.length).toFixed(1) : '—';
         const nNa = vals.length - nums.length;
-        const bars = [5,4,3,2,1].map(k=> svBarRow(k === 5 && q.high ? `5 · ${q.high}` : k === 1 && q.low ? `1 · ${q.low}` : String(k), nums.filter(v=> v === k).length, nums.length, `Rating ${k}`)).join('');
+        const rl = k=> k === 5 && q.high ? `5 · ${q.high}` : k === 1 && q.low ? `1 · ${q.low}` : String(k);
+        const bars = [5,4,3,2,1].map(k=> svBarRow(rl(k), nums.filter(v=> v === k).length, nums.length, `Rating ${k}`, who(q, String(k), 'Rating ' + rl(k)))).join('');
         const naKey = q.na ? who(q, q.na) : '';
         const naNote = q.na || nNa ? `<p class="att-hint">${naKey ? `<a href="#" data-who="${escapeHtml(naKey)}">${escapeHtml(q.na)}: ${nNa}</a>` : `${escapeHtml(q.na || 'N/A')}: ${nNa}`} — not counted in the average.</p>` : '';
-        return `<div class="sv-qcard" data-qid="${escapeHtml(q.id)}">${head}<div class="sv-big"><b>${a}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div>${naNote}${whoBox(q)}</div>`;
+        return `<div class="sv-qcard" data-qid="${escapeHtml(q.id)}">${head}<div class="sv-big"><b>${a}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div>${naNote}${named0 ? '<p class="att-hint">Klik rating untuk lihat siapa yang memberinya.</p>' : ''}${whoBox(q)}</div>`;
       }
       if(q.type === 'person'){
         const counts = new Map(); vals.forEach(v=>{ const k = String(v); counts.set(k, (counts.get(k) || 0) + 1); });
@@ -6812,7 +6813,7 @@
     });
     const sheets = [sum, sh];
     if(named){
-      const wq = allQs.filter(q=> q.type === 'single' || q.type === 'multi' || q.type === 'yesno' || q.type === 'person' || (q.type === 'rating' && q.na));
+      const wq = allQs.filter(q=> q.type === 'single' || q.type === 'multi' || q.type === 'yesno' || q.type === 'person' || q.type === 'rating');
       if(wq.length){
         const ws = XL.sheet('Siapa pilih', { cols:[40, 30, 14, 10, 30, 16], freeze:{ col:0, row:3 }, tab:'FF16A34A' });
         ws.set(0, 0, 'Siapa pilih setiap jawapan — ' + (f.title || ''), 'title');
@@ -6822,7 +6823,7 @@
           ws.row(w0++, 0, [`Q${nums[q.id]}. ${q.text}`, '', '', '', '', ''], ['cat', 'cat', 'cat', 'cat', 'cat', 'cat']);
           let opts;
           if(q.type === 'yesno') opts = ['Ya', 'Tidak'];
-          else if(q.type === 'rating') opts = [q.na];
+          else if(q.type === 'rating') opts = ['5', '4', '3', '2', '1'].concat(q.na ? [q.na] : []);
           else if(q.type === 'person'){ const c = {}; rows.forEach(r=>{ const v = r.answers && r.answers[q.id]; if(v) c[v] = (c[v] || 0) + 1; }); opts = Object.keys(c).sort((a,b)=> c[b] - c[a] || a.localeCompare(b)); }
           else opts = (q.options || []).slice();
           opts.forEach(o=>{
