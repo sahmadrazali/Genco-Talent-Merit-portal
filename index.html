@@ -891,6 +891,17 @@
   .sv-bar .fil{ position:absolute; left:0; top:0; bottom:0; background:var(--accent); border-radius:0 4px 4px 0; min-width:2px; }
   .sv-bar .val{ text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); font-size:12.5px; white-space:nowrap; }
   .sv-bar .val b{ color:var(--text); }
+  .sv-bar[data-who]{ cursor:pointer; border-radius:8px; margin:-3px -6px; padding:3px 6px; }
+  .sv-bar[data-who]:hover{ background:var(--accent-soft); }
+  .sv-bar[data-who] .lbl::after{ content:' ›'; color:var(--accent); font-weight:800; }
+  .sv-bar.on{ background:var(--accent-soft); }
+  .sv-who{ margin-top:12px; border-top:1px solid var(--border); padding-top:10px; }
+  .sv-who-h{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:6px; }
+  .sv-who-h button{ border:1px solid var(--border); background:var(--surface-2); color:var(--text); border-radius:8px; padding:4px 10px; font:inherit; font-size:12px; cursor:pointer; }
+  .sv-who-wrap{ max-height:320px; overflow:auto; }
+  .sv-who table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .sv-who th{ text-align:left; color:var(--text-muted); font-weight:700; padding:4px 6px; position:sticky; top:0; background:var(--surface); }
+  .sv-who td{ padding:5px 6px; border-top:1px solid var(--border); vertical-align:top; }
   .sv-bar:hover .fil{ filter:brightness(1.12); }
   .sv-texts{ list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:320px; overflow:auto; }
   .sv-texts li{ background:var(--surface-2); border-radius:12px; padding:10px 12px; font-size:13.5px; color:var(--text); white-space:pre-wrap; word-break:break-word; }
@@ -1654,6 +1665,7 @@
         <div class="att-head-actions">
           <button class="btn" id="svEditBtn" type="button">✏️ Edit questions</button>
           <button class="btn" id="svToggleBtn" type="button">Stop responses</button>
+          <button class="btn" id="svPptBtn" type="button"><span data-icon="download" data-size="16"></span>PowerPoint</button>
           <button class="btn btn-primary" id="svExportBtn" type="button"><span data-icon="download" data-size="16"></span>Excel</button>
         </div>
       </div>
@@ -6520,13 +6532,36 @@
       : (f.eventId ? '' : 'Tip: link an attendance program (Edit questions → Linked attendance program) to see the response rate.');
     svRenderDash(f, rows);
   }
-  function svBarRow(label, n, denom, title){
+  // Who picked an answer: respondents' contact details (named forms only)
+  var svWhoMap = {}, svWhoOpen = {};
+  function svTalentOf(r){
+    const sn = String(r.staffNo || '').replace(/\D/g, ''); if(!sn) return null;
+    return talents.find(t=> String(t.staffId != null && t.staffId !== '' ? t.staffId : t.id || '').replace(/\D/g, '') === sn) || null;
+  }
+  function svWhoRow(r){
+    const t = svTalentOf(r);
+    return { name: r.name || '', staffNo: r.staffNo || '', group: t && t.group != null && t.group !== '' ? 'Group ' + t.group : '', dept: r.dept || (t && t.dept) || '', phone: r.phone || '', cat: r.category === 'gt' ? 'Peserta GT' : (r.category ? 'Peserta luar' : '') };
+  }
+  function svPickedBy(q, rows, opt){
+    return rows.filter(r=>{ const v = r.answers ? r.answers[q.id] : undefined; return Array.isArray(v) ? v.map(String).includes(opt) : (v != null && String(v) === opt); });
+  }
+  function svWhoHtml(key){
+    const w = svWhoMap[key]; if(!w) return '';
+    const list = w.rows.map(svWhoRow).sort((a,b)=> a.name.localeCompare(b.name));
+    return `<div class="sv-who" data-whokey="${escapeHtml(key)}"><div class="sv-who-h"><span>${escapeHtml(w.label)} · ${list.length} orang</span><span><button type="button" data-whocopy="${escapeHtml(key)}">Copy list</button> <button type="button" data-whoclose="${escapeHtml(key)}">✕</button></span></div>
+      ${list.length ? `<div class="sv-who-wrap"><table><thead><tr><th>#</th><th>Nama</th><th>No. pekerja</th><th>Group</th><th>Jabatan</th><th>Telefon</th></tr></thead><tbody>${list.map((x, i)=> `<tr><td>${i + 1}</td><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.staffNo)}</td><td>${escapeHtml(x.group)}</td><td>${escapeHtml(x.dept)}</td><td>${escapeHtml(x.phone)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="sv-none">Tiada.</p>'}</div>`;
+  }
+  function svBarRow(label, n, denom, title, whoKey){
     const p = svPct(n, denom);
-    return `<div class="sv-bar" title="${escapeHtml(title || label)}: ${n} (${p}%)"><span class="lbl">${escapeHtml(label)}</span><span class="trk"><span class="fil" style="width:${denom ? (n / denom * 100) : 0}%"></span></span><span class="val"><b>${n}</b> · ${p}%</span></div>`;
+    return `<div class="sv-bar${whoKey && svWhoOpen[whoKey.split('|')[0]] === whoKey ? ' on' : ''}"${whoKey ? ` data-who="${escapeHtml(whoKey)}"` : ''} title="${escapeHtml(title || label)}: ${n} (${p}%)"><span class="lbl">${escapeHtml(label)}</span><span class="trk"><span class="fil" style="width:${denom ? (n / denom * 100) : 0}%"></span></span><span class="val"><b>${n}</b> · ${p}%</span></div>`;
   }
   function svRenderDash(f, rows){
     const dash = document.getElementById('svDash');
     const qs = f.questions || [];
+    svWhoMap = {};
+    const named0 = f.identity !== 'anon';
+    const who = (q, opt, label)=>{ if(!named0) return ''; const k = q.id + '|' + opt; svWhoMap[k] = { label: label || opt, rows: svPickedBy(q, rows, opt) }; return k; };
+    const whoBox = q=>{ const k = svWhoOpen[q.id]; return k && svWhoMap[k] ? svWhoHtml(k) : ''; };
     if(!qs.length){ dash.innerHTML = ''; return; }
     const named = f.identity !== 'anon';
     const nums = svQNums(qs);
@@ -6551,21 +6586,22 @@
         const a = nums.length ? (nums.reduce((s,v)=> s + v, 0) / nums.length).toFixed(1) : '—';
         const nNa = vals.length - nums.length;
         const bars = [5,4,3,2,1].map(k=> svBarRow(k === 5 && q.high ? `5 · ${q.high}` : k === 1 && q.low ? `1 · ${q.low}` : String(k), nums.filter(v=> v === k).length, nums.length, `Rating ${k}`)).join('');
-        const naNote = q.na || nNa ? `<p class="att-hint">${escapeHtml(q.na || 'N/A')}: ${nNa} — not counted in the average.</p>` : '';
-        return `<div class="sv-qcard">${head}<div class="sv-big"><b>${a}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div>${naNote}</div>`;
+        const naKey = q.na ? who(q, q.na) : '';
+        const naNote = q.na || nNa ? `<p class="att-hint">${naKey ? `<a href="#" data-who="${escapeHtml(naKey)}">${escapeHtml(q.na)}: ${nNa}</a>` : `${escapeHtml(q.na || 'N/A')}: ${nNa}`} — not counted in the average.</p>` : '';
+        return `<div class="sv-qcard" data-qid="${escapeHtml(q.id)}">${head}<div class="sv-big"><b>${a}</b><span>/ 5 average</span></div><div class="sv-bars">${bars}</div>${naNote}${whoBox(q)}</div>`;
       }
       if(q.type === 'person'){
         const counts = new Map(); vals.forEach(v=>{ const k = String(v); counts.set(k, (counts.get(k) || 0) + 1); });
         const top = [...counts.entries()].sort((a,b)=> b[1] - a[1] || a[0].localeCompare(b[0]));
-        return `<div class="sv-qcard">${head}<div class="sv-bars">${top.slice(0, 15).map(([o, n])=> svBarRow(o, n, vals.length)).join('')}</div>${top.length > 15 ? `<p class="att-hint">+ ${top.length - 15} more names in the Excel file.</p>` : ''}</div>`;
+        return `<div class="sv-qcard" data-qid="${escapeHtml(q.id)}">${head}<div class="sv-bars">${top.slice(0, 15).map(([o, n])=> svBarRow(o, n, vals.length, '', who(q, o, 'Dicadangkan: ' + o))).join('')}</div>${top.length > 15 ? `<p class="att-hint">+ ${top.length - 15} more names in the Excel file.</p>` : ''}${named0 ? '<p class="att-hint">Klik nama untuk lihat siapa yang mencadangkan.</p>' : ''}${whoBox(q)}</div>`;
       }
       if(q.type === 'single' || q.type === 'yesno' || q.type === 'multi'){
         const opts = q.type === 'yesno' ? ['Ya', 'Tidak'] : (q.options || []).slice();
         const counts = new Map(opts.map(o=> [o, 0]));
         vals.forEach(v=> (Array.isArray(v) ? v : [v]).forEach(x=>{ const k = String(x); counts.set(k, (counts.get(k) || 0) + 1); }));
         const denom = vals.length;
-        const bars = [...counts.entries()].map(([o, n])=> svBarRow(o, n, denom)).join('');
-        return `<div class="sv-qcard">${head}<div class="sv-bars">${bars}</div>${q.type === 'multi' ? '<p class="att-hint">% of people who answered — they could tick more than one.</p>' : ''}</div>`;
+        const bars = [...counts.entries()].map(([o, n])=> svBarRow(o, n, denom, '', who(q, o))).join('');
+        return `<div class="sv-qcard" data-qid="${escapeHtml(q.id)}">${head}<div class="sv-bars">${bars}</div>${q.type === 'multi' ? '<p class="att-hint">% of people who answered — they could tick more than one.</p>' : ''}${named0 ? '<p class="att-hint">Klik jawapan untuk lihat siapa yang memilihnya.</p>' : ''}${whoBox(q)}</div>`;
       }
       const items = rows.filter(r=> r.answers && String(r.answers[q.id] || '').trim()).map(r=>{
         const d = svAtDate(r);
@@ -6576,6 +6612,23 @@
     }).join('');
   }
   document.getElementById('svBackBtn').addEventListener('click', svBackToList);
+  document.getElementById('svDash').addEventListener('click', e=>{
+    const cp = e.target.closest('[data-whocopy]');
+    if(cp){
+      const w = svWhoMap[cp.dataset.whocopy]; if(!w) return;
+      const lines = [['Nama', 'No. pekerja', 'Group', 'Jabatan', 'Telefon'].join('\t')].concat(w.rows.map(svWhoRow).sort((a,b)=> a.name.localeCompare(b.name)).map(x=> [x.name, x.staffNo, x.group, x.dept, x.phone].join('\t')));
+      (navigator.clipboard ? navigator.clipboard.writeText(lines.join('\n')) : Promise.reject()).then(()=> showToast(`${w.rows.length} names copied — paste into Excel or an email.`), ()=> showToast('Could not copy.', true));
+      return;
+    }
+    const cl = e.target.closest('[data-whoclose]');
+    const b = cl ? null : e.target.closest('[data-who]');
+    if(!cl && !b) return;
+    e.preventDefault();
+    const key = cl ? cl.dataset.whoclose : b.dataset.who;
+    const qid = key.split('|')[0];
+    svWhoOpen[qid] = (cl || svWhoOpen[qid] === key) ? null : key;
+    const f = svCurrent(); if(f) svRenderDash(f, svResponses);
+  });
   document.getElementById('svEditBtn').addEventListener('click', ()=>{ const f = svCurrent(); if(f) svOpenEditor(f); });
   document.getElementById('svToggleBtn').addEventListener('click', async ()=>{
     const f = svCurrent(); if(!f) return;
@@ -6660,9 +6713,119 @@
       }
       r0++;
     });
-    const blob = XL.book([sum, sh], { title: f.title || 'Responses', author: currentUser ? (currentUser.displayName || currentUser.username) : 'Genco Talent Merit Portal' });
+    const sheets = [sum, sh];
+    if(named){
+      const wq = allQs.filter(q=> q.type === 'single' || q.type === 'multi' || q.type === 'yesno' || q.type === 'person' || (q.type === 'rating' && q.na));
+      if(wq.length){
+        const ws = XL.sheet('Siapa pilih', { cols:[40, 30, 14, 10, 30, 16], freeze:{ col:0, row:3 }, tab:'FF16A34A' });
+        ws.set(0, 0, 'Siapa pilih setiap jawapan — ' + (f.title || ''), 'title');
+        ws.row(2, 0, ['Soalan / jawapan', 'Nama', 'No. pekerja', 'Group', 'Jabatan', 'Telefon'], 'hdr');
+        let w0 = 3;
+        wq.forEach(q=>{
+          ws.row(w0++, 0, [`Q${nums[q.id]}. ${q.text}`, '', '', '', '', ''], ['cat', 'cat', 'cat', 'cat', 'cat', 'cat']);
+          let opts;
+          if(q.type === 'yesno') opts = ['Ya', 'Tidak'];
+          else if(q.type === 'rating') opts = [q.na];
+          else if(q.type === 'person'){ const c = {}; rows.forEach(r=>{ const v = r.answers && r.answers[q.id]; if(v) c[v] = (c[v] || 0) + 1; }); opts = Object.keys(c).sort((a,b)=> c[b] - c[a] || a.localeCompare(b)); }
+          else opts = (q.options || []).slice();
+          opts.forEach(o=>{
+            const list = svPickedBy(q, rows, o).map(svWhoRow).sort((a,b)=> a.name.localeCompare(b.name));
+            if(!list.length){ ws.row(w0++, 0, ['   ' + o + ' (0)', '—', '', '', '', ''], ['key', 'txt', 'txt', 'txt', 'txt', 'txt']); return; }
+            list.forEach((x, i)=> ws.row(w0++, 0, [i === 0 ? `   ${o} (${list.length})` : '', x.name, x.staffNo, x.group, x.dept, x.phone], ['key', 'txt', 'txt', 'txt', 'txt', 'txt']));
+          });
+          w0++;
+        });
+        sheets.splice(1, 0, ws);
+      }
+    }
+    const blob = XL.book(sheets, { title: f.title || 'Responses', author: currentUser ? (currentUser.displayName || currentUser.username) : 'Genco Talent Merit Portal' });
     const ok = await saveFile(blob, `${f.kind === 'survey' ? 'Survey' : 'Feedback'}-${slug(f.title || 'form')}.xlsx`);
     if(ok) showToast('Responses downloaded.');
+  });
+
+  /* ---------- PowerPoint: summary deck (charts are editable in PowerPoint) ---------- */
+  var SV_PPTX = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', svPptxPromise = null;
+  function svLoadPptx(){
+    if(window.PptxGenJS) return Promise.resolve(window.PptxGenJS);
+    if(!svPptxPromise) svPptxPromise = new Promise((ok, no)=>{
+      const sc = document.createElement('script'); sc.src = SV_PPTX; sc.async = true;
+      sc.onload = ()=> window.PptxGenJS ? ok(window.PptxGenJS) : no(new Error('no PptxGenJS'));
+      sc.onerror = ()=>{ svPptxPromise = null; no(new Error('load failed')); };
+      document.head.appendChild(sc);
+    });
+    return svPptxPromise;
+  }
+  document.getElementById('svPptBtn').addEventListener('click', async ()=>{
+    const f = svCurrent(); if(!f) return;
+    const btn = document.getElementById('svPptBtn'); btn.disabled = true;
+    try{
+      const Pptx = await svLoadPptx();
+      const allQs = f.questions || [], nums = svQNums(allQs), rows = svResponses.slice();
+      const NAVY = '0B1F4D', BLUE = '0A66D6', GREY = '5B6577', FONT = 'Calibri';
+      const pres = new Pptx(); pres.layout = 'LAYOUT_WIDE'; pres.title = f.title || 'Survey';
+      pres.defineSlideMaster({ title:'SV', background:{ color:'FFFFFF' }, objects:[
+        { rect:{ x:0, y:0, w:13.33, h:0.12, fill:{ color:BLUE } } },
+        { text:{ text:'TNB Genco · Talent Management', options:{ x:0.5, y:7.05, w:8, h:0.3, fontFace:FONT, fontSize:10, color:GREY } } }
+      ], slideNumber:{ x:12.3, y:7.05, w:0.6, h:0.3, fontFace:FONT, fontSize:10, color:GREY } });
+      const valsOf = q=> rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
+      const head = (sl, t, sub)=>{
+        sl.addText(t, { x:0.5, y:0.35, w:12.3, h:0.9, fontFace:FONT, fontSize: t.length > 90 ? 18 : 22, bold:true, color:NAVY, valign:'top', fit:'shrink' });
+        if(sub) sl.addText(sub, { x:0.5, y:1.2, w:12.3, h:0.35, fontFace:FONT, fontSize:12, color:GREY });
+      };
+      const bar = (sl, labels, values, o)=>{
+        const n = labels.length, h = Math.min(5.3, Math.max(1.6, n * 0.42 + 0.6));
+        sl.addChart(pres.charts.BAR, [{ name: o && o.name || 'Bilangan', labels: labels.map(l=> l.length > 70 ? l.slice(0, 68) + '…' : l), values }], {
+          x:0.5, y:1.65, w:12.3, h, barDir:'bar', chartColors:[BLUE], catAxisOrientation:'maxMin', valAxisHidden:true, valGridLine:{ style:'none' },
+          catAxisLabelFontFace:FONT, catAxisLabelFontSize: n > 14 ? 10 : 12, catAxisLabelColor:'1F2937',
+          showValue:true, dataLabelFontSize:11, dataLabelFontFace:FONT, dataLabelColor:NAVY, dataLabelFormatCode: o && o.fmt || '0',
+          valAxisMinVal:0, valAxisMaxVal: o && o.max, barGapWidthPct:45 });
+      };
+      // 1. title
+      const t1 = pres.addSlide({ masterName:'SV' });
+      t1.background = { color:NAVY };
+      t1.addText(f.kind === 'survey' ? 'SOAL SELIDIK · KEPUTUSAN' : 'MAKLUM BALAS · KEPUTUSAN', { x:0.7, y:1.6, w:12, h:0.4, fontFace:FONT, fontSize:14, bold:true, color:'8FB8FF', charSpacing:2 });
+      t1.addText(f.title || '', { x:0.7, y:2.1, w:11.9, h:2, fontFace:FONT, fontSize:34, bold:true, color:'FFFFFF', valign:'top', fit:'shrink' });
+      const avg = svAvgRating(f, rows);
+      t1.addText(`${rows.length} respons${avg != null ? ` · purata rating ${avg.toFixed(2)} / 5` : ''} · dijana ${new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })}`, { x:0.7, y:4.4, w:12, h:0.5, fontFace:FONT, fontSize:16, color:'DCE6F5' });
+      // 2. ratings overview per section
+      let sec = 'Rating';
+      const groups = [];
+      allQs.forEach(q=>{ if(q.type === 'section') sec = q.text; else if(q.type === 'rating'){ let g = groups.find(x=> x.sec === sec); if(!g) groups.push(g = { sec, qs:[] }); g.qs.push(q); } });
+      groups.forEach(g=>{
+        const sl = pres.addSlide({ masterName:'SV' });
+        const av = g.qs.map(q=>{ const ns = valsOf(q).map(Number).filter(v=> v >= 1 && v <= 5); return ns.length ? Math.round(ns.reduce((s,v)=> s + v, 0) / ns.length * 100) / 100 : 0; });
+        head(sl, g.sec, 'Purata rating (1 – 5)' + (g.qs[0].low ? `: 1 = ${g.qs[0].low}, 5 = ${g.qs[0].high}` : ''));
+        bar(sl, g.qs.map(q=> `Q${nums[q.id]}. ${q.text}`), av, { name:'Purata', fmt:'0.00', max:5 });
+      });
+      // 3. one slide per choice / name question
+      allQs.forEach(q=>{
+        if(!(q.type === 'single' || q.type === 'multi' || q.type === 'yesno' || q.type === 'person')) return;
+        const vals = valsOf(q);
+        const sl = pres.addSlide({ masterName:'SV' });
+        head(sl, `Q${nums[q.id]}. ${q.text}`, `${vals.length} jawapan${q.type === 'multi' ? ' · boleh pilih lebih daripada satu' : ''}`);
+        const counts = new Map((q.type === 'yesno' ? ['Ya', 'Tidak'] : q.type === 'person' ? [] : (q.options || [])).map(o=> [o, 0]));
+        vals.forEach(v=> (Array.isArray(v) ? v : [v]).forEach(x=> counts.set(String(x), (counts.get(String(x)) || 0) + 1)));
+        let ent = [...counts.entries()];
+        if(q.type === 'person') ent = ent.sort((a,b)=> b[1] - a[1]).slice(0, 12);
+        if(!ent.length){ sl.addText('Tiada jawapan lagi.', { x:0.5, y:2, w:12, h:0.5, fontFace:FONT, fontSize:16, color:GREY }); return; }
+        bar(sl, ent.map(e=> e[0]), ent.map(e=> e[1]));
+      });
+      // 4. written answers (up to 12 per question)
+      allQs.forEach(q=>{
+        if(!(q.type === 'long' || q.type === 'short')) return;
+        const vals = valsOf(q).map(v=> String(v).trim()).filter(Boolean);
+        if(!vals.length) return;
+        const sl = pres.addSlide({ masterName:'SV' });
+        head(sl, `Q${nums[q.id]}. ${q.text}`, `${vals.length} jawapan${vals.length > 12 ? ' · 12 dipaparkan, semua dalam Excel' : ''}`);
+        sl.addText(vals.slice(0, 12).map(v=> ({ text: v.length > 220 ? v.slice(0, 218) + '…' : v, options:{ bullet:true, breakLine:true } })), { x:0.6, y:1.7, w:12.1, h:5.2, fontFace:FONT, fontSize: vals.length > 6 ? 12 : 15, color:'1F2937', valign:'top', paraSpaceAfter:6, fit:'shrink' });
+      });
+      const blob = await pres.write({ outputType:'blob' });
+      const ok = await saveFile(blob, `${f.kind === 'survey' ? 'Survey' : 'Feedback'}-${slug(f.title || 'form')}.pptx`);
+      if(ok) showToast('PowerPoint downloaded.');
+    }catch(e){
+      console.warn('pptx failed', e);
+      showToast('Could not build the PowerPoint — check the internet connection and try again.', true);
+    }finally{ btn.disabled = false; }
   });
 
   /* ============================================================
