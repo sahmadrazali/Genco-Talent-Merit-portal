@@ -942,6 +942,11 @@
   .sv-opt.full .sv-seat{ color:var(--critical); }
   .sv-seats{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--text-muted); margin:-4px 0 12px; }
   .sv-seats .full b{ color:var(--critical); }
+  .sv-q textarea.sv-note{ resize:vertical; min-height:40px; line-height:1.45; transition:height .15s ease; background:var(--surface); }
+  .sv-q textarea.sv-note.sv-more{ -webkit-mask-image:linear-gradient(#000 60%, transparent); mask-image:linear-gradient(#000 60%, transparent); cursor:pointer; }
+  .sv-q textarea{ resize:vertical; overflow:auto; }
+  .sv-pq-note{ margin:-6px 0 18px; font-size:14px; line-height:1.5; color:var(--text-muted); white-space:pre-wrap; }
+  .sv-sec-note{ grid-column:1 / -1; margin:-6px 2px 4px; font-size:12.5px; color:var(--text-muted); white-space:pre-wrap; }
   .sv-max-note{ color:var(--danger,#c62828); font-weight:700; }
   .sv-rate-ends{ display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--text-muted); margin-top:6px; }
   .sv-opts{ display:grid; gap:8px; }
@@ -6282,6 +6287,7 @@
           </div>
         </div>
         <input type="text" data-k="text" maxlength="300" placeholder="${q.type === 'section' ? 'Section title, e.g. Part 1 : Content' : 'Type the question'}" value="${escapeHtml(q.text || '')}">
+        ${q.type === 'section' ? `<textarea data-k="note" class="sv-note" rows="2" maxlength="1500" placeholder="Note under this heading (optional) — e.g. instructions, what the scale means. Click to open the box; it grows as you type.">${escapeHtml(q.note || '')}</textarea>` : ''}
         ${q.type === 'single' || q.type === 'multi' ? `<textarea data-k="options" rows="${Math.max(3, (q.options||[]).length + 1)}" placeholder="One answer per line">${escapeHtml((q.options || []).join('\n'))}</textarea>` : ''}
         <div class="sv-q-sub">
           ${q.type === 'rating' ? `<span>1 =</span><input type="text" data-k="low" maxlength="40" value="${escapeHtml(q.low || '')}" placeholder="e.g. Sangat lemah"><span>5 =</span><input type="text" data-k="high" maxlength="40" value="${escapeHtml(q.high || '')}" placeholder="e.g. Cemerlang"><span>Extra:</span><input type="text" data-k="na" maxlength="40" value="${escapeHtml(q.na || '')}" placeholder="optional, e.g. Tidak hadir" title="An extra answer beside 1–5 that is not counted in the average">` : ''}
@@ -6291,11 +6297,12 @@
           ${q.type === 'section' ? '<span>Shown as a heading. Ratings under it are averaged together in the dashboard.</span>' : `<label><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>`}
         </div>
       </div>`).join('');
+    svFitAll();
   }
   document.getElementById('svQList').addEventListener('input', e=>{
     const box = e.target.closest('.sv-q'); if(!box || !svDraft) return;
     const q = svDraft.questions[Number(box.dataset.i)]; const k = e.target.dataset.k; if(!q || !k) return;
-    if(k === 'text' || k === 'low' || k === 'high' || k === 'na') q[k] = e.target.value;
+    if(k === 'text' || k === 'low' || k === 'high' || k === 'na' || k === 'note') q[k] = e.target.value;
     else if(k === 'max') q.max = Math.max(0, Math.min(30, parseInt(e.target.value, 10) || 0));
     else if(k === 'cap') q.cap = Math.max(0, Math.min(5000, parseInt(e.target.value, 10) || 0));
     else if(k === 'options') q.options = e.target.value.split('\n').map(s=> s.trim()).filter(Boolean).slice(0, 30);
@@ -6325,6 +6332,36 @@
     else if(b.dataset.act === 'down' && i < qs.length - 1) svFocusIdx = i + 1;
     svRenderQs();
   });
+
+  /* ---------- builder: boxes that grow with their text ---------- */
+  function svFitBox(t, open){
+    if(!t) return;
+    if(t.dataset.userSized === '1') return;                 // the user dragged the corner: keep their size
+    t.style.height = 'auto';
+    const full = t.scrollHeight + 2;
+    const folded = t.dataset.k === 'note' && !open;
+    const h = folded ? Math.min(full, 64) : Math.min(full, 520);
+    t.style.height = h + 'px';
+    t.classList.toggle('sv-more', folded && full > 66);
+  }
+  function svFitAll(){ document.querySelectorAll('#svQList textarea').forEach(t=> svFitBox(t, document.activeElement === t)); }
+  document.getElementById('svQList').addEventListener('focusin', e=>{ if(e.target.tagName === 'TEXTAREA') svFitBox(e.target, true); });
+  document.getElementById('svQList').addEventListener('focusout', e=>{ if(e.target.tagName === 'TEXTAREA') svFitBox(e.target, false); });
+  document.getElementById('svQList').addEventListener('input', e=>{ if(e.target.tagName === 'TEXTAREA') svFitBox(e.target, true); });
+  // dragging the resize corner means "keep this size" until the box is opened again by double-click
+  document.addEventListener('mouseup', ()=>{
+    const t = document.querySelector('#svQList textarea[data-corner="1"]'); if(!t) return;
+    if(Math.abs(t.offsetHeight - Number(t.dataset.lastH || 0)) > 4) t.dataset.userSized = '1';
+    t.dataset.corner = '';
+  });
+  document.getElementById('svQList').addEventListener('mousedown', e=>{
+    const t = e.target; if(t.tagName !== 'TEXTAREA') return;
+    // only a press on the bottom-right resize corner counts as resizing by hand
+    const onCorner = e.offsetX > t.clientWidth - 18 && e.offsetY > t.clientHeight - 18;
+    t.dataset.corner = onCorner ? '1' : '';
+    t.dataset.lastH = String(t.offsetHeight);
+  });
+  document.getElementById('svQList').addEventListener('dblclick', e=>{ const t = e.target; if(t.tagName === 'TEXTAREA'){ delete t.dataset.userSized; svFitBox(t, true); } });
 
   /* ---------- builder: where "+ Add question" puts the new one, and drag to move ---------- */
   var svFocusIdx = -1;
@@ -6432,6 +6469,7 @@
       options: (q.type === 'single' || q.type === 'multi') ? (q.options || []).map(s=> String(s).slice(0, 120)) : [],
       low: q.type === 'rating' ? String(q.low || '').slice(0, 40) : '', high: q.type === 'rating' ? String(q.high || '').slice(0, 40) : '',
       ...(q.type === 'rating' && String(q.na || '').trim() ? { na: String(q.na).trim().slice(0, 40) } : {}),
+      ...(q.type === 'section' && String(q.note || '').trim() ? { note: String(q.note).replace(/\s+$/, '').slice(0, 1500) } : {}),
       ...(q.type === 'multi' && Number(q.max) > 0 ? { max: Math.min(30, Number(q.max)) } : {}),
       ...(q.type === 'single' && Number(q.cap) > 0 ? { cap: Math.min(5000, Number(q.cap)) } : {}),
       ...((q.auto === 'group' && q.type === 'single') || (q.auto === 'dept' && (q.type === 'short' || q.type === 'long')) ? { auto: q.auto } : {})
@@ -6925,7 +6963,7 @@
     dash.innerHTML = qs.map((q, i)=>{
       if(q.type === 'section'){
         const a = secAvg(i);
-        return `<div class="sv-sec-h"><span>${escapeHtml(q.text || '')}</span>${a != null ? `<b>${a.toFixed(1)} <small>/ 5 average</small></b>` : ''}</div>`;
+        return `<div class="sv-sec-h"><span>${escapeHtml(q.text || '')}</span>${a != null ? `<b>${a.toFixed(1)} <small>/ 5 average</small></b>` : ''}</div>${q.note ? `<p class="sv-sec-note">${escapeHtml(q.note)}</p>` : ''}`;
       }
       const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
       const head = `<div class="sv-qcard-k">Q${nums[q.id]} · ${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)} · ${vals.length} answer${vals.length===1?'':'s'}${f.capQ === q.id && f.cap ? ` · ${f.cap} seats per answer` : ''}</div><h4>${escapeHtml(q.text || '')}</h4>`
@@ -7913,7 +7951,7 @@
     seatUI = null;
     let qn = 0;
     (form.questions || []).forEach(q=>{
-      if(q.type === 'section'){ wrap.appendChild(el('h3', 'sv-pq-sec', q.text)); return; }
+      if(q.type === 'section'){ wrap.appendChild(el('h3', 'sv-pq-sec', q.text)); if(q.note) wrap.appendChild(el('p', 'sv-pq-note', q.note)); return; }
       const box = el('div', 'sv-pq'); box.dataset.q = q.id;
       const t = el('p', 'sv-pq-t', `${++qn}. ${q.text}`);
       if(q.required){ const r = el('span', 'req', '*'); r.setAttribute('aria-label', 'wajib'); t.appendChild(r); }
