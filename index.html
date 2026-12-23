@@ -936,6 +936,12 @@
   .sv-person .hd-match{ margin:10px 0 0; }
   .sv-rate.na{ grid-template-columns:repeat(5,1fr) 1.6fr; }
   .sv-rate button.na{ font-size:13px; font-weight:700; }
+  .sv-seat{ margin-left:auto; font-size:12px; font-weight:700; color:var(--text-muted); white-space:nowrap; padding-left:10px; }
+  .sv-opt.full{ opacity:.45; cursor:not-allowed; background:var(--surface-2); border-style:dashed; }
+  .sv-opt.full span:not(.sv-seat){ text-decoration:line-through; }
+  .sv-opt.full .sv-seat{ color:var(--critical); }
+  .sv-seats{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--text-muted); margin:-4px 0 12px; }
+  .sv-seats .full b{ color:var(--critical); }
   .sv-max-note{ color:var(--danger,#c62828); font-weight:700; }
   .sv-rate-ends{ display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--text-muted); margin-top:6px; }
   .sv-opts{ display:grid; gap:8px; }
@@ -2506,7 +2512,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
   import {
     getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc,
-    onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch
+    onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, increment
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
   import {
     getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
@@ -2597,7 +2603,14 @@
       b.update(doc(firestore, talentsColl, String(talentId)), { ['marks.' + programId]: points, attAward: eventId });
       await b.commit();
     }
-    window.__firebaseReady({ collection: wrapCollection, auth: authApi, serverTime: serverTimestamp, checkinWithMarks });
+    // Feedback & Survey: save an answer sheet and take one seat of the chosen answer together.
+    async function respondWithSeat(formId, responseId, data, questionId, answer){
+      const b = writeBatch(firestore);
+      b.set(doc(firestore, 'fb_forms', formId, 'responses', responseId), { ...data, at: serverTimestamp() });
+      b.set(doc(firestore, 'fb_forms', formId, 'counts', questionId), { c: { [answer]: increment(1) }, last: responseId }, { merge: true });
+      await b.commit();
+    }
+    window.__firebaseReady({ collection: wrapCollection, auth: authApi, serverTime: serverTimestamp, checkinWithMarks, respondWithSeat });
   }catch(err){
     console.warn('Firebase init failed', err);
     window.__firebaseFailed(err);
@@ -6007,6 +6020,23 @@
   var svResponses = [], svRespUnsub = null, svOpenId = null, svQrFor = null, svAttendees = null;
   var svDraft = null, svEditingId = null;
 
+  // Seats per answer: fb_forms/{id}/counts/{questionId} = { c: { answer: n }, last } is what the
+  // public form reads. An admin resets it from the real answers whenever they differ.
+  var svSeatTimer = null;
+  function svSyncSeats(id){
+    clearTimeout(svSeatTimer);
+    svSeatTimer = setTimeout(async ()=>{
+      const f = svForms.find(x=> x.id === id); if(!f || !f.capQ || !isAdminUser()) return;
+      const want = {};
+      svResponses.forEach(r=>{ const v = r.answers && r.answers[f.capQ]; if(typeof v === 'string') want[v] = (want[v] || 0) + 1; });
+      try{
+        const docs = await readCollectionOnce(SV_COL + '/' + id + '/counts');
+        const have = (docs.find(d=> d.id === f.capQ) || {}).c || {};
+        const keys = new Set(Object.keys(want).concat(Object.keys(have)));
+        if([...keys].some(k=> (want[k] || 0) !== (have[k] || 0))) await db.collection(SV_COL + '/' + id + '/counts').doc(f.capQ).set({ c: want, last: '' });
+      }catch(e){ console.warn('seat count sync failed', e); }
+    }, 800);
+  }
   function svResponsesCol(id){ return SV_COL + '/' + id + '/responses'; }
   function svLink(f){ return location.origin + location.pathname + '#survey-' + f.id; }
   function svNewId(p){ return (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -6257,6 +6287,7 @@
           ${q.type === 'rating' ? `<span>1 =</span><input type="text" data-k="low" maxlength="40" value="${escapeHtml(q.low || '')}" placeholder="e.g. Sangat lemah"><span>5 =</span><input type="text" data-k="high" maxlength="40" value="${escapeHtml(q.high || '')}" placeholder="e.g. Cemerlang"><span>Extra:</span><input type="text" data-k="na" maxlength="40" value="${escapeHtml(q.na || '')}" placeholder="optional, e.g. Tidak hadir" title="An extra answer beside 1–5 that is not counted in the average">` : ''}
           ${q.type === 'single' || q.type === 'short' ? `<label title="Filled in when a GT talent enters their staff no. They can still change it.">Auto-fill <select data-k="auto"><option value="">—</option>${q.type === 'single' ? `<option value="group"${q.auto === 'group' ? ' selected' : ''}>Group (e.g. Group 1)</option>` : `<option value="dept"${q.auto === 'dept' ? ' selected' : ''}>Department</option>`}</select></label>` : ''}
           ${q.type === 'multi' ? `<label title="0 = no limit">Max picks <input type="number" data-k="max" min="0" max="30" value="${Number(q.max) || 0}" style="width:64px"></label>` : ''}
+          ${q.type === 'single' ? `<label title="Each answer closes when this many people have picked it (e.g. 30 seats per date). 0 = no limit. One question per form.">Seats per answer <input type="number" data-k="cap" min="0" max="5000" value="${Number(q.cap) || 0}" style="width:76px"></label>` : ''}
           ${q.type === 'section' ? '<span>Shown as a heading. Ratings under it are averaged together in the dashboard.</span>' : `<label><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> Required</label>`}
         </div>
       </div>`).join('');
@@ -6266,6 +6297,7 @@
     const q = svDraft.questions[Number(box.dataset.i)]; const k = e.target.dataset.k; if(!q || !k) return;
     if(k === 'text' || k === 'low' || k === 'high' || k === 'na') q[k] = e.target.value;
     else if(k === 'max') q.max = Math.max(0, Math.min(30, parseInt(e.target.value, 10) || 0));
+    else if(k === 'cap') q.cap = Math.max(0, Math.min(5000, parseInt(e.target.value, 10) || 0));
     else if(k === 'options') q.options = e.target.value.split('\n').map(s=> s.trim()).filter(Boolean).slice(0, 30);
   });
   document.getElementById('svQList').addEventListener('change', e=>{
@@ -6401,18 +6433,22 @@
       low: q.type === 'rating' ? String(q.low || '').slice(0, 40) : '', high: q.type === 'rating' ? String(q.high || '').slice(0, 40) : '',
       ...(q.type === 'rating' && String(q.na || '').trim() ? { na: String(q.na).trim().slice(0, 40) } : {}),
       ...(q.type === 'multi' && Number(q.max) > 0 ? { max: Math.min(30, Number(q.max)) } : {}),
+      ...(q.type === 'single' && Number(q.cap) > 0 ? { cap: Math.min(5000, Number(q.cap)) } : {}),
       ...((q.auto === 'group' && q.type === 'single') || (q.auto === 'dept' && (q.type === 'short' || q.type === 'long')) ? { auto: q.auto } : {})
     }));
     const bad = qs.findIndex(q=> !q.text);
     if(bad >= 0){ showToast(`Item ${bad + 1} (${qs[bad].type === 'section' ? 'section heading' : 'question'}) has no text.`, true); return; }
     const badOpt = qs.findIndex(q=> (q.type === 'single' || q.type === 'multi') && q.options.length < 2);
     if(badOpt >= 0){ showToast(`Question ${badOpt + 1} needs at least 2 answers to choose from.`, true); return; }
+    const capped = qs.filter(q=> q.cap > 0);
+    if(capped.length > 1){ showToast('Only one question per form can have “Seats per answer”. Set the others to 0.', true); return; }
     const svClose = fmCheckDeadline('svDeadlineInput'); if(svClose === null) return;
     const data = {
       closeAt: svClose,
       title, kind: v('svKindSelect') === 'survey' ? 'survey' : 'feedback', description: v('svDescInput').slice(0, 600),
       eventId: v('svEventSelect'), identity: v('svIdentitySelect') === 'anon' ? 'anon' : 'staff', open: document.getElementById('svOpenInput').checked, year: currentYear,
-      questions: qs, qids: qs.map(q=> q.id)
+      questions: qs, qids: qs.map(q=> q.id),
+      capQ: capped.length ? capped[0].id : '', cap: capped.length ? capped[0].cap : 0
     };
     const btn = document.getElementById('svEditSaveBtn'); btn.disabled = true;
     try{
@@ -6771,7 +6807,7 @@
     svShow('detail');
     svRespUnsub = db.collection(svResponsesCol(id)).onSnapshot(snap=>{
       svResponses = snap.docs.map(d=> ({ id:d.id, ...d.data() }));
-      if(svOpenId === id) svRenderDetail();
+      if(svOpenId === id){ svRenderDetail(); svSyncSeats(id); }
     }, err=>{ console.warn('responses snapshot error', err); showToast('Could not load the responses.', true); });
     if(f.open && (f.identity !== 'anon' || svHasPerson(f)) && talentsFromDb){
       const want = attRosterFields(true, true);
@@ -6892,7 +6928,8 @@
         return `<div class="sv-sec-h"><span>${escapeHtml(q.text || '')}</span>${a != null ? `<b>${a.toFixed(1)} <small>/ 5 average</small></b>` : ''}</div>`;
       }
       const vals = rows.map(r=> r.answers ? r.answers[q.id] : undefined).filter(v=> v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length));
-      const head = `<div class="sv-qcard-k">Q${nums[q.id]} · ${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)} · ${vals.length} answer${vals.length===1?'':'s'}</div><h4>${escapeHtml(q.text || '')}</h4>`;
+      const head = `<div class="sv-qcard-k">Q${nums[q.id]} · ${escapeHtml(SV_TYPE_LABEL[q.type] || q.type)} · ${vals.length} answer${vals.length===1?'':'s'}${f.capQ === q.id && f.cap ? ` · ${f.cap} seats per answer` : ''}</div><h4>${escapeHtml(q.text || '')}</h4>`
+        + (f.capQ === q.id && f.cap ? `<div class="sv-seats">${(q.options || []).map(o=>{ const n = vals.filter(v=> v === o).length; return `<span class="${n >= f.cap ? 'full' : ''}">${escapeHtml(o)}: <b>${n}/${f.cap}</b>${n >= f.cap ? ' · full' : ''}</span>`; }).join('')}</div>` : '');
       if(!vals.length) return `<div class="sv-qcard">${head}<p class="sv-none">No answers yet.</p></div>`;
       if(q.type === 'rating'){
         const nums = vals.map(Number).filter(v=> v >= 1 && v <= 5);
@@ -7838,8 +7875,42 @@
       onChange(btns.filter(x=> x.getAttribute('aria-pressed') === 'true').map(x=> x.dataset.v));
     }));
   }
+  /* ---------- seats per answer (e.g. 30 per date) ---------- */
+  let seatUI = null, seatCounts = {}, seatUnsub = null;
+  function paintSeats(){
+    if(!seatUI) return;
+    const cap = Number(form.cap) || 0;
+    let lost = '';
+    seatUI.btns.forEach(b=>{
+      const n = Number(seatCounts[b.dataset.v]) || 0, left = Math.max(0, cap - n);
+      const full = left <= 0;
+      b.classList.toggle('full', full);
+      b.setAttribute('aria-disabled', String(full));
+      b.querySelector('.sv-seat').textContent = full ? 'Penuh' : `${left} tempat lagi`;
+      if(full && b.getAttribute('aria-pressed') === 'true'){
+        b.setAttribute('aria-pressed', 'false'); const mk = b.querySelector('.mk'); if(mk) mk.textContent = '';
+        answers[seatUI.q.id] = undefined; lost = b.dataset.v;
+      }
+    });
+    const allFull = seatUI.btns.every(b=> b.classList.contains('full'));
+    seatUI.help.classList.toggle('sv-max-note', !!lost || allFull);
+    seatUI.help.textContent = allFull ? 'Semua pilihan sudah penuh. Sila hubungi penganjur.'
+      : lost ? `“${lost}” baru sahaja penuh. Sila pilih yang lain.`
+      : `Setiap pilihan terhad kepada ${cap} orang. Pilihan yang penuh tidak boleh dipilih.`;
+  }
+  function watchSeats(){
+    if(seatUnsub || !form || !form.capQ || !(Number(form.cap) > 0)) return;
+    try{
+      seatUnsub = fb.collection('fb_forms/' + formId + '/counts').onSnapshot(snap=>{
+        const d = snap.docs.find(x=> x.id === form.capQ);
+        seatCounts = d ? ((d.data() || {}).c || {}) : {};
+        paintSeats();
+      }, err=> console.warn('seat counts unavailable', err));
+    }catch(e){ console.warn(e); }
+  }
   function renderQuestions(){
     const wrap = $('spQuestions'); wrap.innerHTML = '';
+    seatUI = null;
     let qn = 0;
     (form.questions || []).forEach(q=>{
       if(q.type === 'section'){ wrap.appendChild(el('h3', 'sv-pq-sec', q.text)); return; }
@@ -7862,6 +7933,13 @@
           b.append(el('span', 'mk'), el('span', '', o)); list.appendChild(b); return b;
         });
         box.appendChild(list);
+        if(q.type === 'single' && form.capQ === q.id && Number(form.cap) > 0){
+          const seatHelp = el('div', 'hd-help', '');
+          box.appendChild(seatHelp);
+          seatUI = { q, btns, help: seatHelp, box };
+          btns.forEach(b=>{ const tag = el('span', 'sv-seat', ''); b.appendChild(tag); b.addEventListener('click', e=>{ if(b.classList.contains('full')){ e.stopImmediatePropagation(); } }, true); });
+          paintSeats();
+        }
         const maxN = q.type === 'multi' ? Number(q.max) || 0 : 0;
         const help = q.type === 'multi' ? el('div', 'hd-help', maxN ? `Pilih maksimum ${maxN}.` : 'Boleh pilih lebih daripada satu.') : null;
         if(help) box.appendChild(help);
@@ -8005,11 +8083,29 @@
     const got = collect(); if(!got) return;
     const btn = $('spSubmit'); btn.disabled = true; btn.textContent = 'Menghantar…';
     try{
-      await fb.collection('fb_forms/' + formId + '/responses').doc(got.rid).set({ ...got.d, at: fb.serverTime() });
+      const seatAns = form.capQ && Number(form.cap) > 0 ? got.d.answers[form.capQ] : undefined;
+      if(typeof seatAns === 'string' && typeof fb.respondWithSeat === 'function'){
+        try{ await fb.respondWithSeat(formId, got.rid, got.d, form.capQ, seatAns); }
+        catch(err){
+          // full by now? (someone took the last seat while this form was open)
+          if(/permission/i.test((err && (err.code || err.message)) || '')){
+            let taken = Number(seatCounts[seatAns]) || 0;
+            try{ const c = await fb.collection('fb_forms/' + formId + '/counts').doc(form.capQ).get(); taken = Number(((c || {}).c || {})[seatAns]) || 0; if(c) seatCounts = c.c || {}; }catch(_){}
+            if(taken >= Number(form.cap)){ paintSeats(); throw Object.assign(new Error('seat-full'), { code: 'seat-full', answer: seatAns }); }
+          }
+          throw err;
+        }
+      } else {
+        await fb.collection('fb_forms/' + formId + '/responses').doc(got.rid).set({ ...got.d, at: fb.serverTime() });
+      }
       try{ localStorage.setItem(doneKey, String(Date.now())); }catch(_){}
       showState('ok', 'Terima kasih!', form.kind === 'survey' ? 'Jawapan anda telah dihantar.' : 'Maklum balas anda telah dihantar.', true);
     }catch(err){
       const code = (err && (err.code || err.message)) || '';
+      if(code === 'seat-full'){
+        fail(`Maaf, “${err.answer}” sudah penuh. Sila pilih yang lain, kemudian tekan Hantar semula.`, seatUI ? seatUI.box : null);
+        return;
+      }
       if(/permission/i.test(code)){
         let isClosed = false;
         try{ const s = await fb.collection('fb_forms').doc(formId).get(); isClosed = !fmLive(s); }catch(_){}
@@ -8054,6 +8150,7 @@
       $('spIdentity').hidden = false; syncPhone();
     }
     renderQuestions();
+    watchSeats();
     $('spFormCard').hidden = false;
   })();
 })();
